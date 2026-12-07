@@ -6,8 +6,8 @@ require_once __DIR__ . '/api/transactions.php';
 $totalBalance = getTotalBalance($conn);
 $recent = getRecentTransactions($conn, 5);
 
-$pageTitle = 'Home';
-$currentPage = 'home';
+$pageTitle = 'Transactions';
+$currentPage = 'transactions';
 
 include __DIR__ . '/includes/header.php';
 ?>
