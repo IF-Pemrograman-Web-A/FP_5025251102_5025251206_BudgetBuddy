@@ -1,12 +1,9 @@
 <?php 
-
-use Ramsey\Uuid\Uuid;
 function create_user($conn, $username, $email, $password) {
     $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-    $id = Uuid::uuid7()->toString();
-    $sql = "INSERT INTO users (id, username, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)";
+    $sql = "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)";
     $stmt = $conn->prepare($sql);
-    $stmt->bind_param("sssss", $id, $username, $email, $hashedPassword, date('Y-m-d H:i:s'));
+    $stmt->bind_param("sss", $username, $email, $hashedPassword);
     return $stmt->execute();
 }
 
