@@ -1,12 +1,17 @@
 <?php
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/balance-functions.php';
 
-function getTotalBalance($conn) {
-    $sql = "SELECT SUM(amount) as total FROM transactions";
-    $result = $conn->query($sql);
-    if ($result && $row = $result->fetch_assoc()) {
-        return $row['total'] ?? 0;
-    }
-    return 0;
+header('Content-Type: application/json');
+
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    http_response_code(405);
+    echo json_encode(['message' => 'Method not allowed']);
+    exit;
 }
+
+echo json_encode([
+    'total_balance' => getTotalBalance($conn)
+]);
 
 ?>

@@ -8,6 +8,9 @@ $menu = [
     'transactions' => ['transactions.php', 'Transactions'],
     'wallets' => ['wallets.php', 'Wallet'],
     'reports' => ['reports.php', 'Reports'],
+    'sign-in' => ['sign-in.php', 'Sign In'],
+    'sign-up' => ['sign-up.php', 'Sign Up'],
+    'sign-out' => ['sign-out.php', 'Sign Out'],
 ];
 
 ?>
@@ -18,6 +21,7 @@ $menu = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><?= htmlspecialchars($pageTitle) ?> | BudgetBuddy</title>
     <link rel="stylesheet" href="style.css">
+    <script src="assets/script.js" defer></script>
 </head>
 <body>
     <header>
