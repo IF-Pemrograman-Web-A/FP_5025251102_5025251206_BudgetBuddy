@@ -1,6 +1,6 @@
 <?php
 $pageTitle   = 'Daftar';
-$currentPage = 'signup';
+$currentPage = 'sign-up';
 include __DIR__ . '/includes/header.php';
 ?>
 
