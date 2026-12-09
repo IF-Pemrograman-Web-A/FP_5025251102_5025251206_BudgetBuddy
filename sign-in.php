@@ -4,46 +4,117 @@ $currentPage = 'signin';
 include __DIR__ . '/includes/header.php';
 ?>
 
-<h2>Masuk</h2>
+<div id="signin-root"></div>
 
-<form id="signin-form" class="auth-form" novalidate>
-    <p class="form-error" role="alert"></p>
-    <p class="form-info" id="signin-info" hidden></p>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-    <div class="form-row">
-        <label for="login">Username atau email</label>
-        <input id="login" name="login" type="text" autocomplete="username" required>
-        <span class="field-error" data-error-for="login"></span>
-    </div>
+<script type="text/babel">
+const { useState, useEffect } = React;
 
-    <div class="form-row">
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
-        <span class="field-error" data-error-for="password"></span>
-    </div>
+function SignInPage() {
+    const [login, setLogin] = useState('');
+    const [password, setPassword] = useState('');
+    const [formError, setFormError] = useState('');
+    const [fieldErrors, setFieldErrors] = useState({});
+    const [infoMessage, setInfoMessage] = useState('');
+    const [submitting, setSubmitting] = useState(false);
 
-    <button type="submit">Masuk</button>
-</form>
+    useEffect(() => {
+        // Sudah login -> tidak perlu di sini
+        if (Auth.getToken()) {
+            location.replace('index.php');
+            return;
+        }
 
-<p>Belum punya akun? <a href="sign-up.php">Daftar</a></p>
+        const params = new URLSearchParams(location.search);
+        if (params.has('expired')) {
+            setInfoMessage('Sesi berakhir. Silakan masuk lagi.');
+        }
+    }, []);
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    // Sudah login -> tidak perlu di sini
-    if (Auth.getToken()) { location.replace('index.php'); return; }
+    async function handleSubmit(e) {
+        e.preventDefault();
+        setFormError('');
+        setFieldErrors({});
+        setSubmitting(true);
 
-    const params = new URLSearchParams(location.search);
-    const info = document.getElementById('signin-info');
-    if (params.has('expired')) {
-        info.textContent = 'Sesi berakhir. Silakan masuk lagi.';
-        info.hidden = false;
+        try {
+            await signIn(login.trim(), password);
+            location.href = 'index.php';
+        } catch (err) {
+            if (err instanceof ApiError) {
+                setFormError(err.message || 'Terjadi kesalahan');
+                setFieldErrors(err.fields || {});
+            } else {
+                setFormError('Terjadi kesalahan');
+            }
+        } finally {
+            setSubmitting(false);
+        }
     }
 
-    bindForm(document.getElementById('signin-form'), async ({ login, password }) => {
-        await signIn(login.trim(), password);
-        location.href = 'index.php';
-    });
-});
+    return (
+        <>
+            <h2 className="fw-bold text-center text-primary text-align">Masuk</h2>
+
+            <form id="signin-form" className="auth-form" onSubmit={handleSubmit} noValidate>
+                <p className="form-error" role="alert">{formError}</p>
+                <p className="form-info" id="signin-info" hidden={!infoMessage}>{infoMessage}</p>
+
+                <div className="form-row">
+                    <label htmlFor="login">Username atau email</label>
+                    <input
+                        id="login"
+                        name="login"
+                        type="text"
+                        autoComplete="username"
+                        value={login}
+                        onChange={(e) => setLogin(e.target.value)}
+                        aria-invalid={fieldErrors.login ? 'true' : undefined}
+                        required
+                    />
+                    <span className="field-error" data-error-for="login">{fieldErrors.login || ''}</span>
+                </div>
+
+                <div className="form-row">
+                    <label htmlFor="password">Password</label>
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        aria-invalid={fieldErrors.password ? 'true' : undefined}
+                        required
+                    />
+                    <span className="field-error" data-error-for="password">{fieldErrors.password || ''}</span>
+                </div>
+
+                <button type="submit" disabled={submitting}>
+                    {submitting ? 'Memproses...' : 'Masuk'}
+                </button>
+            </form>
+
+            <p>Belum punya akun? <a href="sign-up.php">Daftar</a></p>
+        </>
+    );
+}
+
+function mountSignIn() {
+    const rootEl = document.getElementById('signin-root');
+    if (rootEl) {
+        ReactDOM.createRoot(rootEl).render(<SignInPage />);
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountSignIn);
+} else {
+    mountSignIn();
+}
 </script>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>

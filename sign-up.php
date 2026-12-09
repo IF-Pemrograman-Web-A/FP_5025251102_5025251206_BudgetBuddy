@@ -4,68 +4,169 @@ $currentPage = 'signup';
 include __DIR__ . '/includes/header.php';
 ?>
 
-<h2>Daftar</h2>
+<div id="signup-root"></div>
 
-<form id="signup-form" class="auth-form" novalidate>
-    <p class="form-error" role="alert"></p>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-    <div class="form-row">
-        <label for="username">Username</label>
-        <input id="username" name="username" type="text" autocomplete="username"
-               minlength="3" maxlength="50" pattern="[A-Za-z0-9_]+" required>
-        <small>3-50 karakter: huruf, angka, dan underscore.</small>
-        <span class="field-error" data-error-for="username"></span>
-    </div>
+<script type="text/babel">
+const { useState, useEffect } = React;
 
-    <div class="form-row">
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" autocomplete="email" maxlength="100" required>
-        <span class="field-error" data-error-for="email"></span>
-    </div>
+function SignUpPage() {
+    const [username, setUsername] = useState('');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [formError, setFormError] = useState('');
+    const [fieldErrors, setFieldErrors] = useState({});
+    const [submitting, setSubmitting] = useState(false);
 
-    <div class="form-row">
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="new-password"
-               minlength="8" maxlength="72" required>
-        <small>Minimal 8 karakter.</small>
-        <span class="field-error" data-error-for="password"></span>
-    </div>
+    useEffect(() => {
+        if (Auth.getToken()) {
+            location.replace('index.php');
+        }
+    }, []);
 
-    <div class="form-row">
-        <label for="confirm_password">Ulangi password</label>
-        <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>
-        <span class="field-error" data-error-for="confirm_password"></span>
-    </div>
+    async function handleSubmit(e) {
+        e.preventDefault();
+        setFormError('');
+        setFieldErrors({});
 
-    <button type="submit">Buat akun</button>
-</form>
-
-<p>Sudah punya akun? <a href="sign-in.php">Masuk</a></p>
-
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    if (Auth.getToken()) { location.replace('index.php'); return; }
-
-    bindForm(document.getElementById('signup-form'), async (values) => {
-        if (values.password !== values.confirm_password) {
-            throw new ApiError(422, {
-                error: 'Data tidak valid',
-                fields: { confirm_password: 'Password tidak sama' },
-            });
+        if (password !== confirmPassword) {
+            setFormError('Data tidak valid');
+            setFieldErrors({ confirm_password: 'Password tidak sama' });
+            return;
         }
 
-        const username = values.username.trim();
-        await signUp({ username, email: values.email.trim(), password: values.password });
+        setSubmitting(true);
+        const trimmedUsername = username.trim();
 
-        // Akun jadi -> langsung masuk. Kalau gagal, arahkan ke halaman masuk.
         try {
-            await signIn(username, values.password);
-            location.href = 'index.php';
-        } catch {
-            location.href = 'sign-in.php';
+            await signUp({
+                username: trimmedUsername,
+                email: email.trim(),
+                password,
+            });
+
+            // Akun jadi -> langsung masuk. Kalau gagal, arahkan ke halaman masuk.
+            try {
+                await signIn(trimmedUsername, password);
+                location.href = 'index.php';
+            } catch {
+                location.href = 'sign-in.php';
+            }
+        } catch (err) {
+            if (err instanceof ApiError) {
+                setFormError(err.message || 'Terjadi kesalahan');
+                setFieldErrors(err.fields || {});
+            } else {
+                setFormError('Terjadi kesalahan');
+            }
+        } finally {
+            setSubmitting(false);
         }
-    });
-});
+    }
+
+    return (
+        <>
+            <h2>Daftar</h2>
+
+            <form id="signup-form" className="auth-form" onSubmit={handleSubmit} noValidate>
+                <p className="form-error" role="alert">{formError}</p>
+
+                <div className="form-row">
+                    <label htmlFor="username">Username</label>
+                    <input
+                        id="username"
+                        name="username"
+                        type="text"
+                        autoComplete="username"
+                        minLength={3}
+                        maxLength={50}
+                        pattern="[A-Za-z0-9_]+"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        aria-invalid={fieldErrors.username ? 'true' : undefined}
+                        required
+                    />
+                    <small>3-50 karakter: huruf, angka, dan underscore.</small>
+                    <span className="field-error" data-error-for="username">{fieldErrors.username || ''}</span>
+                </div>
+
+                <div className="form-row">
+                    <label htmlFor="email">Email</label>
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        maxLength={100}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        aria-invalid={fieldErrors.email ? 'true' : undefined}
+                        required
+                    />
+                    <span className="field-error" data-error-for="email">{fieldErrors.email || ''}</span>
+                </div>
+
+                <div className="form-row">
+                    <label htmlFor="password">Password</label>
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        autoComplete="new-password"
+                        minLength={8}
+                        maxLength={72}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        aria-invalid={fieldErrors.password ? 'true' : undefined}
+                        required
+                    />
+                    <small>Minimal 8 karakter.</small>
+                    <span className="field-error" data-error-for="password">{fieldErrors.password || ''}</span>
+                </div>
+
+                <div className="form-row">
+                    <label htmlFor="confirm_password">Ulangi password</label>
+                    <input
+                        id="confirm_password"
+                        name="confirm_password"
+                        type="password"
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        aria-invalid={fieldErrors.confirm_password ? 'true' : undefined}
+                        required
+                    />
+                    <span className="field-error" data-error-for="confirm_password">
+                        {fieldErrors.confirm_password || ''}
+                    </span>
+                </div>
+
+                <button type="submit" disabled={submitting}>
+                    {submitting ? 'Memproses...' : 'Buat akun'}
+                </button>
+            </form>
+
+            <p>Sudah punya akun? <a href="sign-in.php">Masuk</a></p>
+        </>
+    );
+}
+
+function mountSignUp() {
+    const rootEl = document.getElementById('signup-root');
+    if (rootEl) {
+        ReactDOM.createRoot(rootEl).render(<SignUpPage />);
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountSignUp);
+} else {
+    mountSignUp();
+}
 </script>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>
