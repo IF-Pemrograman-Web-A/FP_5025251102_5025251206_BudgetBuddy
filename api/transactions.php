@@ -9,7 +9,7 @@ $userId = require_auth($conn);
 switch ($_SERVER['REQUEST_METHOD']) {
     case 'GET': 
         if (isset($_GET['latest'])) {
-            getLatestTransactions($conn, $userId, 5);
+            getLatestTransactions($conn, $userId, (int) $_GET['latest']);
         } elseif (isset($_GET['date'])) {
             getTransactionByDate($conn, $userId, $_GET['date']);
         } elseif (isset($_GET['type'])) {
@@ -117,6 +117,10 @@ function getTransactionByWallet(mysqli $conn, int $userId, int $walletId): void
 
 function getLatestTransactions(mysqli $conn, int $userId, int $limit): void
 {
+    if($limit <= 0) {
+        json_response(422, ['error' => 'Limit tidak boleh 0']);
+    }
+
     $transactions = getTransactionRows(
         $conn,
         'SELECT id, note, amount, transactions_date, category_id, wallet_id
@@ -136,18 +140,27 @@ function updateTransaction(mysqli $conn): void
     $userId = require_auth($conn);
 
     $in = get_json_body();
-    $transactionId = field($in, 'id');
-    $description = trim(field($in, 'description') ?? '');
-    $amount = field($in, 'amount');
-    $date = field($in, 'date');
+    $transactionId = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
+    $amount = $in['amount'] ?? null;
+    $date = $in['transactions_date'] ?? null;
+    $categoryId = filter_var($in['category_id'] ?? null, FILTER_VALIDATE_INT);
+    $walletId = filter_var($in['wallet_id'] ?? null, FILTER_VALIDATE_INT);
+    $note = $in['note'] ?? null;
 
-    if (!is_numeric($transactionId) || $description === '' || !is_numeric($amount) || !is_string($date)) {
-        json_response(422, ['error' => 'ID transaksi, deskripsi, jumlah, dan tanggal wajib diisi']);
+    if (
+        $transactionId === false || $transactionId === null ||
+        !is_numeric($amount) || (float)$amount <= 0 ||
+        !is_string($date) ||
+        $categoryId === false || $categoryId === null ||
+        $walletId === false || $walletId === null ||
+        !is_string($note) || trim($note) === ''
+    ) {
+        json_response(422, ['error' => 'ID, jumlah, tanggal, kategori, wallet, dan catatan harus valid']);
     }
 
     db_run($conn,
-        'UPDATE transactions SET description = ?, amount = ?, date = ? WHERE id = ? AND user_id = ?',
-        'sdssi', [$description, $amount, $date, $transactionId, $userId]
+        'UPDATE transactions SET amount = ?, transactions_date = ?, category_id = ?, wallet_id = ?, note = ? WHERE id = ? AND user_id = ?',
+        'dsiisii', [$amount, $date, $categoryId, $walletId, $note, $transactionId, $userId]
     )->close();
 
     json_response(200, ['message' => 'Transaksi berhasil diperbarui']);
@@ -158,7 +171,7 @@ function deleteTransaction(mysqli $conn): void
     $userId = require_auth($conn);
 
     $in = get_json_body();
-    $transactionId = field($in, 'id');
+    $transactionId = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
 
     if (!is_numeric($transactionId)) {
         json_response(422, ['error' => 'ID transaksi wajib diisi']);
