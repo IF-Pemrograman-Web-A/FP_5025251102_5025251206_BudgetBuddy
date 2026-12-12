@@ -1,3 +1,8 @@
+html[data-auth="user"] [data-auth="guest"],
+html[data-auth="guest"] [data-auth="user"] {
+    display: none;
+}
+
 header {
     background: linear-gradient(135deg, #2e7d32 0%, #61d365 100%);
     color: #ffffff;
@@ -42,7 +47,8 @@ nav ul {
     gap: 8px;
 }
 
-nav ul li a {
+nav ul li a,
+nav ul li button {
     display: block;
     color: #cbd5e1;
     text-align: center;
@@ -54,12 +60,14 @@ nav ul li a {
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-nav ul li a:hover {
+nav ul li a:hover,
+nav ul li button:hover {
     background-color: rgba(255, 255, 255, 0.1);
     color: #ffffff;
 }
 
-nav ul li a.active {
+nav ul li a.active,
+nav ul li button.active {
     background-color: #4caf50;
     color: #ffffff;
     font-weight: 600;

@@ -94,6 +94,8 @@ CREATE VIEW v_transactions AS
 SELECT
     t.id,
     t.user_id,
+    t.category_id,
+    t.wallet_id,
     c.type,
     t.amount,
     t.transactions_date,
