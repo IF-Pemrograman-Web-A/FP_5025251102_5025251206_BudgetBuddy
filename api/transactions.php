@@ -77,42 +77,22 @@ function getAllTransactions(mysqli $conn, int $userId): void
 
 function getTransactionByDate(mysqli $conn, int $userId, string $date): void
 {
-    $transactions = getTransactionRows(
-        $conn,
-        'SELECT id, note, amount, transactions_date FROM transactions WHERE user_id = ? AND transactions_date = ? ORDER BY transactions_date DESC',
-        'is', [$userId, $date]
-    );
-    json_response(200, ['transactions' => $transactions]);
+    
 }
 
 function getTransactionByType(mysqli $conn, int $userId, string $type): void
 {
-    $transactions = getTransactionRows(
-        $conn,
-        'SELECT id, note, amount, transactions_date FROM transactions WHERE user_id = ? AND type = ? ORDER BY transactions_date DESC',
-        'is', [$userId, $type]
-    );
-    json_response(200, ['transactions' => $transactions]);
+    
 }
 
 function getTransactionByCategory(mysqli $conn, int $userId, int $categoryId): void
 {
-    $transactions = getTransactionRows(
-            $conn,
-        'SELECT id, note, amount, transactions_date FROM transactions WHERE user_id = ? AND category_id = ? ORDER BY transactions_date DESC',
-        'ii', [$userId, $categoryId]
-    );
-    json_response(200, ['transactions' => $transactions]);
+    
 }
 
 function getTransactionByWallet(mysqli $conn, int $userId, int $walletId): void
 {
-    $transactions = getTransactionRows(
-        $conn,
-        'SELECT id, description, amount, date FROM transactions WHERE user_id = ? AND wallet_id = ? ORDER BY date DESC',
-        'ii', [$userId, $walletId]
-    );
-    json_response(200, ['transactions' => $transactions]);
+    
 }
 
 function getLatestTransactions(mysqli $conn, int $userId, int $limit): void
