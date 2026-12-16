@@ -83,8 +83,14 @@ section[data-auth="guest"] p {
     font-size: 18px;
 }
 
-section[data-auth="guest"] > button {
-    margin: 0 6px;
+section[data-auth="guest"] .actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+section[data-auth="guest"] .actions > button {
+    margin: 0;
     padding: 0;
     overflow: hidden;
     border: 0;
@@ -92,16 +98,12 @@ section[data-auth="guest"] > button {
     background: var(--accent);
 }
 
-section[data-auth="guest"] > button a {
+section[data-auth="guest"] .actions > button a {
     display: block;
     padding: 11px 20px;
     color: #fff;
     text-decoration: none;
     font: inherit;
-}
-
-section[data-auth="guest"] > button:hover {
-    filter: brightness(.9);
 }
 
 
