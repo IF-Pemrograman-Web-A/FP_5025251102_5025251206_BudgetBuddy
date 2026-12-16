@@ -66,6 +66,45 @@ header h1 {
     letter-spacing: 0.5px;
 }
 
+section[data-auth="guest"] {
+    display: block;
+    text-align: center;
+}
+
+section[data-auth="guest"] h2 {
+    margin: 0 0 16px;
+    font: 700 clamp(2.4rem, 6vw, 3.5rem) 'Trebuchet MS', sans-serif;
+    line-height: 1.15;
+}
+
+section[data-auth="guest"] p {
+    margin: 0 0 28px;
+    color: var(--text-muted);
+    font-size: 18px;
+}
+
+section[data-auth="guest"] > button {
+    margin: 0 6px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 8px;
+    background: var(--accent);
+}
+
+section[data-auth="guest"] > button a {
+    display: block;
+    padding: 11px 20px;
+    color: #fff;
+    text-decoration: none;
+    font: inherit;
+}
+
+section[data-auth="guest"] > button:hover {
+    filter: brightness(.9);
+}
+
+
 .theme-toggle {
     background: rgba(255, 255, 255, 0.18);
     color: #ffffff;

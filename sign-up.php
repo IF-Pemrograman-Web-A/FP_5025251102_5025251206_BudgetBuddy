@@ -70,7 +70,7 @@ function SignUpPage() {
 
     return (
         <>
-            <h2>Daftar</h2>
+            <h2 className="fw-bold text-center text-primary text-align">Daftar</h2>
 
             <form id="signup-form" className="auth-form" onSubmit={handleSubmit} noValidate>
                 <p className="form-error" role="alert">{formError}</p>
@@ -150,7 +150,9 @@ function SignUpPage() {
                 </button>
             </form>
 
-            <p>Sudah punya akun? <a href="sign-in.php">Masuk</a></p>
+            <p className="text-center">
+                Sudah punya akun? <a href="sign-in.php">Masuk</a>
+            </p>
         </>
     );
 }

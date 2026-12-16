@@ -7,13 +7,24 @@ $currentPage = 'home';
 include __DIR__ . '/includes/header.php';
 ?>
 
-<h2>Ringkasan</h2>
-<p>Total Saldo: Rp0</strong></p>
+<section data-auth="guest"> 
+    <h2>Kelola keuanganmu dengan mudah</h2>
+    <p>Catat pemasukan dan pengeluaran, lihat saldo tiap dompet.</p>
+    <button>
+        <a href="sign-up.php">Daftar akun</a> 
+    </button>
+    <button>
+        <a href="sign-in.php">Buat akun</a>
+    </button>
+</section>
 
-<h3>Transaksi Terakhir</h3>
-<ul>
-    <li>Nanti di sini tulisannya 5 transaksi terakhir</li>
-</ul>
+
+<section data-auth="user">
+    <h2>Ringkasan</h2>
+    <p>Total saldo: <strong id="balance">Memuat...</strong></p>
+    <ul id="recent"></ul>
+</section>
+
 <?php
 include __DIR__ . '/includes/footer.php';
 ?>

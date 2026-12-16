@@ -98,7 +98,9 @@ function SignInPage() {
                 </button>
             </form>
 
-            <p>Belum punya akun? <a href="sign-up.php">Daftar</a></p>
+            <p className="text-center">
+                Belum punya akun? <a href="sign-up.php">Daftar</a>
+            </p>
         </>
     );
 }
