@@ -10,12 +10,14 @@ include __DIR__ . '/includes/header.php';
 <section data-auth="guest"> 
     <h2>Kelola keuanganmu dengan mudah</h2>
     <p>Catat pemasukan dan pengeluaran, lihat saldo tiap dompet.</p>
-    <button>
-        <a href="sign-up.php">Daftar akun</a> 
-    </button>
-    <button>
-        <a href="sign-in.php">Buat akun</a>
-    </button>
+    <section class="actions">
+        <button>
+            <a href="sign-up.php">Daftar akun</a> 
+        </button>
+        <button>
+            <a href="sign-in.php">Buat akun</a>
+        </button>
+    </section>
 </section>
 
 
