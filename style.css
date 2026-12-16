@@ -66,9 +66,12 @@ header h1 {
     letter-spacing: 0.5px;
 }
 
+/* START OF LANDING PAGE STYLE */
+
 section[data-auth="guest"] {
     display: block;
     text-align: center;
+    margin: 2.75%;
 }
 
 section[data-auth="guest"] h2 {
@@ -106,6 +109,130 @@ section[data-auth="guest"] .actions > button a {
     font: inherit;
 }
 
+.landing-section,
+.landing-cta {
+    margin: 72px auto;
+    text-align: center;
+}
+
+.eyebrow {
+    color: var(--accent);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.section-intro {
+    max-width: 620px;
+    margin: 0 auto 28px;
+}
+
+.feature-list,
+.steps-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-top: 28px;
+}
+
+.feature-card,
+.step-card,
+.developer-card {
+    padding: 24px;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--card-bg);
+    text-align: left;
+}
+
+.faq {
+    max-width: 760px;
+}
+
+.faq details {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border-color);
+    text-align: left;
+}
+
+.faq summary {
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.faq details p {
+    margin: 12px 0 0;
+}
+
+section.faq {
+    width: min(100% - 40px, 760px);
+    margin: 72px auto;
+    text-align: center;
+}
+
+section.faq h2 {
+    text-align: center;
+}
+
+section.faq details {
+    width: 100%;
+    text-align: left;
+}
+
+.step-number {
+    color: var(--accent);
+    font-weight: 800;
+}
+
+.developer-card {
+    max-width: 600px;
+    margin: 24px auto 0;
+}
+
+.developer-role {
+    color: var(--text-muted);
+}
+
+section.developer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+}
+
+section.developer > .eyebrow,
+section.developer > h2 {
+    grid-column: 1 / -1;
+}
+
+section.developer > .eyebrow {
+    margin-bottom: -12px;
+}
+
+section.developer .developer-card {
+    width: 100%;
+    margin: 0;
+}
+
+.cta-button {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 12px 22px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+#fitur .section-intro {
+    max-width: 760px;
+    margin: 0 auto 28px;
+    text-align: center;
+}
+
+/* END OF LANDING PAGE STYLE */
 
 .theme-toggle {
     background: rgba(255, 255, 255, 0.18);
@@ -319,4 +446,10 @@ footer {
 footer p {
     margin: 0;
     font-size: 14px;
+}
+
+@media (max-width: 640px) {
+    section.developer {
+        grid-template-columns: 1fr;
+    }
 }
