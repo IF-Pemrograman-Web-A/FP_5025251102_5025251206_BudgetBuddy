@@ -1,37 +1,128 @@
+:root {
+    --bg-body: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-nav: #1e293b;
+    --bg-footer: #f1f5f9;
+    --text-primary: #0f172a;
+    --text-muted: #64748b;
+    --border-color: #cbd5e1;
+    --accent: #4caf50;
+    --accent-hover: #43a047;
+    --header-gradient: linear-gradient(135deg, #2e7d32 0%, #4caf50 100%);
+    --input-bg: #ffffff;
+    --error-bg: #fef2f2;
+    --error-text: #dc2626;
+    --info-bg: #eff6ff;
+    --info-text: #2563eb;
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] {
+    --bg-body: #0f172a;
+    --bg-surface: #1e293b;
+    --bg-nav: #0b1120;
+    --bg-footer: #0b1120;
+    --text-primary: #f1f5f9;
+    --text-muted: #94a3b8;
+    --border-color: #334155;
+    --accent: #22c55e;
+    --accent-hover: #16a34a;
+    --header-gradient: linear-gradient(135deg, #14532d 0%, #15803d 100%);
+    --input-bg: #0f172a;
+    --error-bg: rgba(239, 68, 68, 0.12);
+    --error-text: #f87171;
+    --info-bg: rgba(59, 130, 246, 0.12);
+    --info-text: #60a5fa;
+    --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+body {
+    margin: 0;
+    background-color: var(--bg-body);
+    color: var(--text-primary);
+    font-family: 'Segoe UI', 'Trebuchet MS', sans-serif;
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
 header {
-    background: linear-gradient(135deg, #2e7d32 0%, #61d365 100%);
+    background: var(--header-gradient);
     color: #ffffff;
-    padding: 20px 32px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    padding: 18px 32px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 }
 
 header h1 {
     margin: 0;
-    font-family: 'Segoe UI', 'Trebuchet MS', sans-serif;
     font-size: 28px;
-    background: linear-gradient(
-    180deg,
-        #707070 0%,
-        #e8e8e8 22%,
-        #ffffff 45%,     
-        #b8b8b8 78%,
-        #f2f2f2 100%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-
-    filter: drop-shadow(0px 2px 3px rgba(0, 0, 0, 0.4));
-
     font-weight: 700;
     letter-spacing: 0.5px;
-    color: transparent;
+}
+
+.theme-toggle {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.theme-toggle:hover {
+    background: rgba(255, 255, 255, 0.28);
+    transform: translateY(-1px);
 }
 
 nav {
-    background-color: #1e293b;
+    background-color: var(--bg-nav);
     padding: 0 32px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.nav-signout-btn {
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fca5a5;
+    background-color: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.nav-signout-btn:hover,
+#sign-out-btn:hover {
+    background-color: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+
+#sign-out-btn {
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fca5a5;
+    background-color: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+html[data-auth="guest"] [data-auth="user"],
+html[data-auth="user"] [data-auth="guest"] {
+    display: none;
 }
 
 nav ul {
@@ -39,6 +130,8 @@ nav ul {
     margin: 0;
     padding: 8px 0;
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
 }
 
@@ -47,8 +140,8 @@ nav ul li a {
     color: #cbd5e1;
     text-align: center;
     padding: 10px 16px;
-    font-family: 'Segoe UI', 'Trebuchet MS', sans-serif;
     font-size: 14px;
+    font-weight: 500;
     text-decoration: none;
     border-radius: 6px;
     transition: background-color 0.2s ease, color 0.2s ease;
@@ -60,105 +153,121 @@ nav ul li a:hover {
 }
 
 nav ul li a.active {
-    background-color: #4caf50;
+    background-color: var(--accent);
     color: #ffffff;
     font-weight: 600;
 }
 
-body {
-    font-family: 'Segoe UI', 'Trebuchet MS', sans-serif;
-    background-color: #f9fafb;
-    color: #1e293b;
-    line-height: 1.6;
-    margin: 0;
-    padding: 0;
+main {
+    max-width: 960px;
+    margin: 24px auto;
+    padding: 0 20px;
 }
 
-form {
-    max-width: 600px;
+a {
+    color: var(--accent);
+}
+
+.auth-form {
+    max-width: 420px;
     margin: 20px auto;
-    padding: 20px;
-    background-color: #ffffff;
+    padding: 24px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+}
+
+.form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.form-row label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.form-row input {
+    padding: 10px 12px;
+    font-size: 14px;
+    background-color: var(--input-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
     border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-form label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 600;
+.form-row input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
 }
 
-form input[type="text"],
-form input[type="number"],
-form input[type="password"] {
+.form-row small {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.auth-form button[type="submit"] {
     width: 100%;
-    padding: 8px 12px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    font-size: 16px;
-}
-
-#login{
-    max-height: 20px;
-    margin-top: 1px;
-    margin-bottom: 20px;
-    padding: 20px;
-    color: #000000;
-    background-color: #ffffff;
-    border-radius: 10px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-#password{
-    max-height: 20px;
-    margin-top: 1px;
-    padding: 20px;
-    color: #000000;
-    background-color: #ffffff;
-    border-radius: 10px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-form input[type="submit"] {
-    background-color: #4caf50;
-    color: #000000;
-    border: none;
     padding: 10px 16px;
-    font-size: 16px;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-}
-
-form input[type="submit"]:hover {
-    background-color: #45a049;
-}
-
-button[type="submit"] {
-    background-color: #1e293b;
-    color: #e1e1e1;
-    border: none;
-    margin-top: 10px;
-    padding: 10px 16px;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
-    font-family: 'Segoe UI', 'Trebuchet MS', sans-serif;
-    border-radius: 4px;
+    color: #ffffff;
+    background-color: var(--accent);
+    border: none;
+    border-radius: 8px;
     cursor: pointer;
     transition: background-color 0.2s ease;
 }
 
-footer{
+.auth-form button[type="submit"]:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+}
+
+.auth-form button[type="submit"]:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.form-error:not(:empty) {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: var(--error-bg);
+    color: var(--error-text);
+    font-size: 14px;
+    margin-bottom: 14px;
+}
+
+.form-info:not([hidden]) {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: var(--info-bg);
+    color: var(--info-text);
+    font-size: 14px;
+    margin-bottom: 14px;
+}
+
+.field-error {
+    font-size: 12px;
+    color: var(--error-text);
+    min-height: 16px;
+}
+
+footer {
     text-align: center;
     padding: 20px;
-    background-color: #f1f1f1;
-    margin-top: 20px;
-    color: #333;
+    background-color: var(--bg-footer);
+    margin-top: 32px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border-color);
 }
 
 footer p {
     margin: 0;
-    font-family: trebuchet ms, sans-serif;
-    font-size: 15px;
+    font-size: 14px;
 }

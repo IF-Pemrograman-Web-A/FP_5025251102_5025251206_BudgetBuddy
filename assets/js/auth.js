@@ -4,7 +4,7 @@
  */
 
 // Lokasi endpoint API. Ubah ke '' kalau users.php / login.php ada di root.
-const API_BASE = '/Final-Project/api';
+const API_BASE = 'api';
 const TOKEN_KEY = 'bb_token';
 
 /* ---------- Penyimpanan token ---------- */

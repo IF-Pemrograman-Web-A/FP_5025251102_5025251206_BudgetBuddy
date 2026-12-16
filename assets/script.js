@@ -4,7 +4,7 @@
  */
 
 // Lokasi endpoint API. Ubah ke '' kalau users.php / login.php ada di root.
-const API_BASE = '/Final-Project/api';
+const API_BASE = 'api';
 const TOKEN_KEY = 'bb_token';
 
 /* ---------- Penyimpanan token ---------- */
@@ -61,7 +61,7 @@ async function api(path, { method = 'GET', body, auth = false } = {}) {
     if (!res.ok) {
         if (res.status === 401 && auth) {
             Auth.clear();
-            location.href = 'signin.php?expired=1';
+            location.href = 'sign-in.php?expired=1';
         }
         throw new ApiError(res.status, data);
     }
@@ -98,13 +98,13 @@ async function updateProfile(fields) {
 async function signOut() {
     try { await api('/logout.php', { method: 'POST', auth: true }); } catch { /* tetap logout di sisi client */ }
     Auth.clear();
-    location.href = 'signin.php';
+    location.href = 'sign-in.php';
 }
 
 // Untuk halaman yang butuh login. Panggil paling awal.
 function requireLogin() {
     if (!Auth.getToken()) {
-        location.replace('signin.php');
+        location.replace('sign-in.php');
         return false;
     }
     return true;

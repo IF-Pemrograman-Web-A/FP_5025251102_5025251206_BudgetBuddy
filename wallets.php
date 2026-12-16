@@ -1,24 +1,172 @@
 <?php
 require_once __DIR__ . '/includes/config.php';
 
-
 $pageTitle = 'Wallets';
 $currentPage = 'wallets';
 
 include __DIR__ . '/includes/header.php';
 ?>
 
-<h2>Wallets Page</h2>
-<p>Here will show the balance of each your wallet</p>
+<h2>Wallets</h2>
 
-<h3>GoPay</h3>
-<p>Total Saldo: Rp0</p>
+<form id="wallet-form" class="auth-form" style="max-width: 100%; margin: 16px 0;">
+    <h3 id="wallet-form-title" style="margin-top: 0;">Tambah Wallet</h3>
+    <p id="wallet-error" class="form-error" role="alert"></p>
+    <p id="wallet-info" class="form-info" hidden></p>
 
-<h3>Tunai</h3>
-<p>Total Saldo: Rp0</p>
+    <input type="hidden" id="wallet-id" name="id" value="">
 
-<h3>BRI</h3>
-<p>Total Saldo: Rp0</p>
+    <div class="form-row">
+        <label for="wallet-name">Nama Wallet</label>
+        <input id="wallet-name" name="name" type="text" placeholder="Contoh: GoPay, Tunai, BRI" required>
+    </div>
+
+    <div class="form-row">
+        <label for="wallet-balance">Saldo (Rp)</label>
+        <input id="wallet-balance" name="balance" type="number" min="0" step="any" required>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+        <button type="submit" id="wallet-submit-btn">Tambah Wallet</button>
+        <button type="button" id="wallet-cancel-btn" hidden style="padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); cursor: pointer;">
+            Batal Edit
+        </button>
+    </div>
+</form>
+
+<h3>Daftar Wallet</h3>
+<ul id="wallet-list" style="list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px;"></ul>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    if (!requireLogin()) return;
+
+    const form = document.getElementById('wallet-form');
+    const formTitle = document.getElementById('wallet-form-title');
+    const idInput = document.getElementById('wallet-id');
+    const nameInput = document.getElementById('wallet-name');
+    const balanceInput = document.getElementById('wallet-balance');
+    const submitBtn = document.getElementById('wallet-submit-btn');
+    const cancelBtn = document.getElementById('wallet-cancel-btn');
+    const errorBox = document.getElementById('wallet-error');
+    const infoBox = document.getElementById('wallet-info');
+    const list = document.getElementById('wallet-list');
+
+    function resetForm() {
+        idInput.value = '';
+        form.reset();
+        formTitle.textContent = 'Tambah Wallet';
+        submitBtn.textContent = 'Tambah Wallet';
+        cancelBtn.hidden = true;
+    }
+
+    function showInfo(msg) {
+        infoBox.textContent = msg;
+        infoBox.hidden = !msg;
+    }
+
+    async function loadWallets() {
+        errorBox.textContent = '';
+        list.innerHTML = '';
+
+        try {
+            const data = await api('/wallets.php', { auth: true });
+            const wallets = data.wallets || [];
+
+            if (wallets.length === 0) {
+                list.innerHTML = '<li style="color: var(--text-muted);">Belum ada wallet.</li>';
+                return;
+            }
+
+            wallets.forEach((w) => {
+                const li = document.createElement('li');
+                li.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px;';
+
+                const info = document.createElement('div');
+                const balance = Number(w.balance || 0).toLocaleString('id-ID');
+                info.innerHTML = `<strong>${w.name}</strong><br><small style="color: var(--text-muted);">Saldo: Rp ${balance}</small>`;
+
+                const actions = document.createElement('div');
+                actions.style.cssText = 'display: flex; gap: 8px;';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.textContent = 'Edit';
+                editBtn.style.cssText = 'padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); cursor: pointer;';
+                editBtn.addEventListener('click', () => {
+                    idInput.value = w.id;
+                    nameInput.value = w.name;
+                    balanceInput.value = w.balance;
+                    formTitle.textContent = 'Edit Wallet';
+                    submitBtn.textContent = 'Update Wallet';
+                    cancelBtn.hidden = false;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.type = 'button';
+                deleteBtn.textContent = 'Hapus';
+                deleteBtn.style.cssText = 'padding: 6px 12px; border-radius: 6px; border: none; background: #dc2626; color: #fff; cursor: pointer;';
+                deleteBtn.addEventListener('click', async () => {
+                    if (!confirm('Yakin hapus wallet ini?')) return;
+                    errorBox.textContent = '';
+                    showInfo('');
+                    try {
+                        await api('/wallets.php', {
+                            method: 'DELETE',
+                            body: { id: Number(w.id) },
+                            auth: true,
+                        });
+                        showInfo('Wallet berhasil dihapus.');
+                        await loadWallets();
+                    } catch (err) {
+                        errorBox.textContent = err.message || 'Gagal menghapus wallet.';
+                    }
+                });
+
+                actions.append(editBtn, deleteBtn);
+                li.append(info, actions);
+                list.appendChild(li);
+            });
+        } catch (err) {
+            errorBox.textContent = err.message || 'Endpoint api/wallets.php belum tersedia.';
+        }
+    }
+
+    cancelBtn.addEventListener('click', resetForm);
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorBox.textContent = '';
+        showInfo('');
+        submitBtn.disabled = true;
+
+        const payload = {
+            name: nameInput.value.trim(),
+            balance: Number(balanceInput.value),
+        };
+
+        try {
+            if (idInput.value) {
+                payload.id = Number(idInput.value);
+                await api('/wallets.php', { method: 'PUT', body: payload, auth: true });
+                showInfo('Wallet berhasil diperbarui.');
+            } else {
+                await api('/wallets.php', { method: 'POST', body: payload, auth: true });
+                showInfo('Wallet berhasil ditambahkan.');
+            }
+            resetForm();
+            await loadWallets();
+        } catch (err) {
+            errorBox.textContent = err.message || 'Gagal menyimpan wallet.';
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
+
+    loadWallets();
+});
+</script>
 
 <?php
 include __DIR__ . '/includes/footer.php';

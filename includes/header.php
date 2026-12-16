@@ -26,14 +26,47 @@ $menu = [
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-MKn5NWVBEuQXJE7TSKSgPUmMiSCmVTfCsR+VSSeQpHnoyJQZZFn/kBn+Ht5jZDPQ" crossorigin="anonymous">
     
     <link rel="stylesheet" href="style.css">
+    <script>
+        (function () {
+            const saved = localStorage.getItem('bb_theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (saved === 'dark' || (!saved && prefersDark)) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
     <!-- auth.js sengaja tanpa defer: menu login/logout harus benar sebelum halaman digambar -->
     <script src="assets/js/auth.js"></script>
-    <script src="assets/script.js" defer></script>
 </head>
 <body>
     <header>
         <h1>BudgetBuddy</h1>
+        <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
+            🌙 Dark
+        </button>
     </header>
+    <script>
+        (function () {
+            const btn = document.getElementById('theme-toggle');
+            if (!btn) return;
+            const syncLabel = () => {
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                btn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+            };
+            syncLabel();
+            btn.addEventListener('click', () => {
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                if (isDark) {
+                    document.documentElement.removeAttribute('data-theme');
+                    localStorage.setItem('bb_theme', 'light');
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    localStorage.setItem('bb_theme', 'dark');
+                }
+                syncLabel();
+            });
+        })();
+    </script>
     <nav>
         <ul>
             <?php foreach ($menu as $key => $item): ?>
