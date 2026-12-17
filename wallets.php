@@ -7,9 +7,9 @@ $currentPage = 'wallets';
 include __DIR__ . '/includes/header.php';
 ?>
 
-<h2>Wallets</h2>
+<h2 style="text-align: left; padding-left: 35px;">Wallets</h2>
 
-<form id="wallet-form" class="auth-form" style="max-width: 100%; margin: 16px 0;">
+<form id="wallet-form" class="auth-form page-form">
     <h3 id="wallet-form-title" style="margin-top: 0;">Tambah Wallet</h3>
     <p id="wallet-error" class="form-error" role="alert"></p>
     <p id="wallet-info" class="form-info" hidden></p>
@@ -18,7 +18,7 @@ include __DIR__ . '/includes/header.php';
 
     <div class="form-row">
         <label for="wallet-name">Nama Wallet</label>
-        <input id="wallet-name" name="name" type="text" placeholder="Contoh: GoPay, Tunai, BRI" required>
+        <input id="wallet-name" name="wallet" type="text" placeholder="Contoh: GoPay, Tunai, BRI" required>
     </div>
 
     <div class="form-row">
@@ -34,8 +34,8 @@ include __DIR__ . '/includes/header.php';
     </div>
 </form>
 
-<h3>Daftar Wallet</h3>
-<ul id="wallet-list" style="list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px;"></ul>
+<h3 style="text-align: left; padding-left: 35px;">Daftar Wallet</h3>
+<ul id="wallet-list" class="wallet-list"></ul>
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
@@ -78,25 +78,36 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            wallets.forEach((w) => {
+            await Promise.all(wallets.map(async (w) => {
+                let walletBalance = w.balance ?? 0;
+                if (w.balance === undefined) {
+                    try {
+                        const balData = await api(`/balance.php?wallet=${w.id}`, { auth: true });
+                        walletBalance = balData.total_balance ?? 0;
+                    } catch {
+                        walletBalance = 0;
+                    }
+                }
+
                 const li = document.createElement('li');
-                li.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px;';
+                li.className = 'wallet-item';
 
                 const info = document.createElement('div');
-                const balance = Number(w.balance || 0).toLocaleString('id-ID');
-                info.innerHTML = `<strong>${w.name}</strong><br><small style="color: var(--text-muted);">Saldo: Rp ${balance}</small>`;
+                const walletName = w.wallet ?? w.name ?? '(Tanpa nama)';
+                const balanceText = Number(walletBalance).toLocaleString('id-ID');
+                info.innerHTML = `<strong>${walletName}</strong><br><small style="color: var(--text-muted);">Saldo: Rp ${balanceText}</small>`;
 
                 const actions = document.createElement('div');
-                actions.style.cssText = 'display: flex; gap: 8px;';
+                actions.className = 'wallet-actions';
 
                 const editBtn = document.createElement('button');
                 editBtn.type = 'button';
+                editBtn.className = 'btn-edit';
                 editBtn.textContent = 'Edit';
-                editBtn.style.cssText = 'padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); cursor: pointer;';
                 editBtn.addEventListener('click', () => {
                     idInput.value = w.id;
-                    nameInput.value = w.name;
-                    balanceInput.value = w.balance;
+                    nameInput.value = walletName;
+                    balanceInput.value = walletBalance;
                     formTitle.textContent = 'Edit Wallet';
                     submitBtn.textContent = 'Update Wallet';
                     cancelBtn.hidden = false;
@@ -105,8 +116,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const deleteBtn = document.createElement('button');
                 deleteBtn.type = 'button';
+                deleteBtn.className = 'btn-delete';
                 deleteBtn.textContent = 'Hapus';
-                deleteBtn.style.cssText = 'padding: 6px 12px; border-radius: 6px; border: none; background: #dc2626; color: #fff; cursor: pointer;';
                 deleteBtn.addEventListener('click', async () => {
                     if (!confirm('Yakin hapus wallet ini?')) return;
                     errorBox.textContent = '';
@@ -127,7 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 actions.append(editBtn, deleteBtn);
                 li.append(info, actions);
                 list.appendChild(li);
-            });
+            }));
         } catch (err) {
             errorBox.textContent = err.message || 'Endpoint api/wallets.php belum tersedia.';
         }
@@ -142,7 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
         submitBtn.disabled = true;
 
         const payload = {
-            name: nameInput.value.trim(),
+            wallet: nameInput.value.trim(),
             balance: Number(balanceInput.value),
         };
 

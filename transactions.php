@@ -9,7 +9,7 @@ include __DIR__ . '/includes/header.php';
 
 <h2>Transactions</h2>
 
-<form id="transaction-form" class="auth-form" style="max-width: 100%; margin: 16px 0;">
+<form id="transaction-form" class="auth-form page-form">
     <h3 id="form-title" style="margin-top: 0;">Tambah Transaksi</h3>
     <p id="transaction-error" class="form-error" role="alert"></p>
     <p id="transaction-info" class="form-info" hidden></p>

@@ -92,7 +92,7 @@ section[data-auth="guest"] .actions {
     gap: 12px;
 }
 
-section[data-auth="guest"] .actions > button {
+section[data-auth="guest"] .actions>button {
     margin: 0;
     padding: 0;
     overflow: hidden;
@@ -101,7 +101,7 @@ section[data-auth="guest"] .actions > button {
     background: var(--accent);
 }
 
-section[data-auth="guest"] .actions > button a {
+section[data-auth="guest"] .actions>button a {
     display: block;
     padding: 11px 20px;
     color: #fff;
@@ -201,12 +201,12 @@ section.developer {
     align-items: stretch;
 }
 
-section.developer > .eyebrow,
-section.developer > h2 {
+section.developer>.eyebrow,
+section.developer>h2 {
     grid-column: 1 / -1;
 }
 
-section.developer > .eyebrow {
+section.developer>.eyebrow {
     margin-bottom: -12px;
 }
 
@@ -451,5 +451,111 @@ footer p {
 @media (max-width: 640px) {
     section.developer {
         grid-template-columns: 1fr;
+    }
+}
+
+
+.wallet-item {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    box-shadow: var(--shadow-sm);
+}
+
+.wallet-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-edit {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.btn-edit:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.btn-delete {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: none;
+    background-color: #dc2626;
+    color: #ffffff;
+    cursor: pointer;
+}
+
+.btn-delete:hover {
+    background-color: #b91c1c;
+}
+
+
+.wallet-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    box-shadow: var(--shadow-sm);
+}
+
+.wallet-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-edit {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.btn-edit:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.btn-delete {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: none;
+    background-color: #dc2626;
+    color: #ffffff;
+    cursor: pointer;
+}
+
+.btn-delete:hover {
+    background-color: #b91c1c;
+}
+
+.wallet-list {
+    list-style: none;
+    padding: 0;
+    max-width: 95%;
+    margin: 16px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+@media (max-width: 940px) {
+    .wallet-list {
+        margin-left: 16px;
+        margin-right: 16px;
     }
 }
