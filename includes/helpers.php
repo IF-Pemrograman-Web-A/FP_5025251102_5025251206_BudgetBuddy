@@ -113,3 +113,50 @@ function getTransactionRows(
 
     return $rows;
 }
+
+// HELPER TO SAVE PHOTO
+function saveTransactionImage(): ?string
+{
+    if (!isset($_FILES['image']) || $_FILES['image']['error'] === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+
+    $file = $_FILES['image'];
+
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        json_response(400, ['error' => 'Upload foto gagal.']);
+    }
+
+    if ($file['size'] > 5 * 1024 * 1024) {
+        json_response(422, ['error' => 'Ukuran foto maksimal 5 MB.']);
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($file['tmp_name']);
+
+    $extensions = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+    ];
+
+    if (!isset($extensions[$mime])) {
+        json_response(422, ['error' => 'Format foto harus JPG, PNG, atau WebP.']);
+    }
+
+    // Folder: <root proyek>/uploads/transactions
+    $uploadDir = dirname(__DIR__) . '/uploads/transactions';
+
+    if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {
+        json_response(500, ['error' => 'Folder upload tidak dapat dibuat.']);
+    }
+
+    $filename = bin2hex(random_bytes(16)) . '.' . $extensions[$mime];
+    $destination = $uploadDir . '/' . $filename;
+
+    if (!move_uploaded_file($file['tmp_name'], $destination)) {
+        json_response(500, ['error' => 'Foto tidak berhasil disimpan.']);
+    }
+
+    return 'uploads/transactions/' . $filename;
+}

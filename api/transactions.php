@@ -6,7 +6,13 @@ require_once __DIR__ . '/../includes/jwt.php';
 
 $userId = require_auth($conn);
 
-switch ($_SERVER['REQUEST_METHOD']) {
+$method = $_SERVER['REQUEST_METHOD'];
+
+if ($method === 'POST' && ($_POST['_method'] ?? '') === 'PUT') {
+    $method = 'PUT';
+}
+
+switch ($method) {
     case 'GET': 
         if (isset($_GET['latest'])) {
             getLatestTransactions($conn, $userId, (int) $_GET['latest']);
@@ -31,42 +37,44 @@ switch ($_SERVER['REQUEST_METHOD']) {
             getAllTransactions($conn, $userId);
         }
         break;
-    case 'POST': createTransaction($conn); break;
-    case 'PUT':  updateTransaction($conn); break;
+    case 'POST': createTransaction($conn, $userId); break;
+    case 'PUT':  updateTransaction($conn, $userId); break;
     case 'DELETE': deleteTransaction($conn); break;
     default:
-        header('Allow: GET, POST, PUT');
+        header('Allow: GET, POST, PUT, DELETE');
         json_response(405, ['error' => 'Method tidak diizinkan']);
 }
 
-function createTransaction(mysqli $conn): void
+function createTransaction(mysqli $conn, int $userId): void
 {
-    $userId = require_auth($conn);
+    $in = $_POST ?: get_json_body();
 
-    $in = get_json_body();
-    $note = trim(field($in, 'note') ?? '');
+    $note = trim((string) ($in['note'] ?? ''));
     $amount = $in['amount'] ?? null;
-    $date = field($in, 'transactions_date');
+    $date = $in['transactions_date'] ?? null;
     $categoryId = filter_var($in['category_id'] ?? null, FILTER_VALIDATE_INT);
     $walletId = filter_var($in['wallet_id'] ?? null, FILTER_VALIDATE_INT);
 
     if (
         !is_numeric($amount) || (float) $amount <= 0 ||
         !$date || $categoryId === false || $categoryId === null ||
-        $walletId === false || $walletId === null
+        $walletId === false || $walletId === null || $note === ''
     ) {
-        json_response(422, ['error' => 'Jumlah, tanggal, kategori, dan wallet wajib diisi']);
+        json_response(422, ['error' => 'Jumlah, tanggal, kategori, wallet, dan catatan wajib diisi.']);
     }
 
-    db_run($conn,
+    $imagePath = saveTransactionImage();
+
+    db_run(
+        $conn,
         'INSERT INTO transactions
-            (user_id, amount, transactions_date, category_id, wallet_id, note)
-        VALUES (?, ?, ?, ?, ?, ?)',
-        'idsiis',
-        [$userId, (float)$amount, $date, $categoryId, $walletId, $note]
+            (user_id, amount, transactions_date, category_id, wallet_id, note, image_path)
+         VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'idsiiss',
+        [$userId, (float) $amount, $date, $categoryId, $walletId, $note, $imagePath]
     )->close();
 
-    json_response(201, ['message' => 'Transaksi berhasil dibuat']);
+    json_response(201, ['message' => 'Transaksi berhasil dibuat', 'image_path' => $imagePath]);
 }
 
 function getAllTransactions(mysqli $conn, int $userId): void
@@ -161,33 +169,46 @@ function getLatestTransactions(mysqli $conn, int $userId, int $limit): void
     json_response(200, ['transactions' => $transactions]);
 }
 
-function updateTransaction(mysqli $conn): void
+function updateTransaction(mysqli $conn, int $userId): void
 {
-    $userId = require_auth($conn);
+    $in = $_POST ?: get_json_body();
 
-    $in = get_json_body();
     $transactionId = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
     $amount = $in['amount'] ?? null;
     $date = $in['transactions_date'] ?? null;
     $categoryId = filter_var($in['category_id'] ?? null, FILTER_VALIDATE_INT);
     $walletId = filter_var($in['wallet_id'] ?? null, FILTER_VALIDATE_INT);
-    $note = $in['note'] ?? null;
+    $note = trim((string) ($in['note'] ?? ''));
 
     if (
-        $transactionId === false || $transactionId === null ||
-        !is_numeric($amount) || (float)$amount <= 0 ||
-        !is_string($date) ||
-        $categoryId === false || $categoryId === null ||
-        $walletId === false || $walletId === null ||
-        !is_string($note) || trim($note) === ''
+        !$transactionId || !is_numeric($amount) || (float) $amount <= 0 ||
+        !$date || $categoryId === false || $categoryId === null ||
+        $walletId === false || $walletId === null || $note === ''
     ) {
-        json_response(422, ['error' => 'ID, jumlah, tanggal, kategori, wallet, dan catatan harus valid']);
+        json_response(422, ['error' => 'Data transaksi tidak valid.']);
     }
 
-    db_run($conn,
-        'UPDATE transactions SET amount = ?, transactions_date = ?, category_id = ?, wallet_id = ?, note = ? WHERE id = ? AND user_id = ?',
-        'dsiisii', [$amount, $date, $categoryId, $walletId, $note, $transactionId, $userId]
-    )->close();
+    $imagePath = saveTransactionImage();
+
+    if ($imagePath !== null) {
+        db_run(
+            $conn,
+            'UPDATE transactions
+             SET amount = ?, transactions_date = ?, category_id = ?, wallet_id = ?, note = ?, image_path = ?
+             WHERE id = ? AND user_id = ?',
+            'dsiissii',
+            [(float) $amount, $date, $categoryId, $walletId, $note, $imagePath, $transactionId, $userId]
+        )->close();
+    } else {
+        db_run(
+            $conn,
+            'UPDATE transactions
+             SET amount = ?, transactions_date = ?, category_id = ?, wallet_id = ?, note = ?
+             WHERE id = ? AND user_id = ?',
+            'dsiisii',
+            [(float) $amount, $date, $categoryId, $walletId, $note, $transactionId, $userId]
+        )->close();
+    }
 
     json_response(200, ['message' => 'Transaksi berhasil diperbarui']);
 }

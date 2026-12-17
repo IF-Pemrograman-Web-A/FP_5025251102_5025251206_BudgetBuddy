@@ -37,7 +37,6 @@
 }
 
 body {
-    margin: 0;
     background-color: var(--bg-body);
     color: var(--text-primary);
     font-family: 'Segoe UI', 'Trebuchet MS', sans-serif;
@@ -336,8 +335,8 @@ nav ul li button.active {
 
 main {
     max-width: 960px;
-    margin: 24px auto;
-    padding: 0 20px;
+    padding: 0 1.2%;
+    margin: 1.2% auto;
 }
 
 a {

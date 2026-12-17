@@ -41,6 +41,33 @@ include __DIR__ . '/includes/header.php';
         <input id="tx-note" name="note" type="text" placeholder="Contoh: Makan siang" required>
     </div>
 
+    <div class="form-row">
+        <label for="tx-image">Foto transaksi (opsional)</label>
+        <input
+            id="tx-image"
+            name="image"
+            type="file"
+            accept="image/*"
+            capture="environment"
+        >
+        <img id="tx-image-preview" alt="Pratinjau foto transaksi" hidden
+            style="max-width: 220px; margin-top: 10px; border-radius: 8px;">
+    </div>
+
+    <div class="form-row">
+        <button type="button" id="open-camera-btn">Buka kamera</button>
+
+        <div id="camera-box" hidden>
+            <video id="camera-preview" autoplay playsinline
+                style="display: block; width: 100%; max-width: 360px; border-radius: 8px;">
+            </video>
+            <button type="button" id="take-photo-btn">Ambil foto</button>
+            <button type="button" id="close-camera-btn">Tutup kamera</button>
+        </div>
+
+        <canvas id="camera-canvas" hidden></canvas>
+    </div>
+
     <div style="display: flex; gap: 10px;">
         <button type="submit" id="tx-submit-btn">Tambah Transaksi</button>
         <button type="button" id="tx-cancel-btn" hidden style="padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); cursor: pointer;">
@@ -69,6 +96,36 @@ document.addEventListener('DOMContentLoaded', () => {
     const errorBox = document.getElementById('transaction-error');
     const infoBox = document.getElementById('transaction-info');
     const list = document.getElementById('transaction-list');
+    const imageInput = document.getElementById('tx-image');
+    const imagePreview = document.getElementById('tx-image-preview');
+    const openCameraBtn = document.getElementById('open-camera-btn');
+    const takePhotoBtn = document.getElementById('take-photo-btn');
+    const closeCameraBtn = document.getElementById('close-camera-btn');
+    const cameraBox = document.getElementById('camera-box');
+    const cameraPreview = document.getElementById('camera-preview');
+    const cameraCanvas = document.getElementById('camera-canvas');
+
+    let cameraStream = null;
+
+    imageInput.addEventListener('change', () => {
+        const file = imageInput.files[0];
+
+        if (!file) {
+            imagePreview.hidden = true;
+            imagePreview.removeAttribute('src');
+            return;
+        }
+
+        if (!file.type.startsWith('image/')) {
+            errorBox.textContent = 'Pilih file gambar.';
+            imageInput.value = '';
+            imagePreview.hidden = true;
+            return;
+        }
+
+        imagePreview.src = URL.createObjectURL(file);
+        imagePreview.hidden = false;
+    });
 
     function resetForm() {
         idInput.value = '';
@@ -157,29 +214,91 @@ document.addEventListener('DOMContentLoaded', () => {
 
     cancelBtn.addEventListener('click', resetForm);
 
+    openCameraBtn.addEventListener('click', async () => {
+        errorBox.textContent = '';
+
+        try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: 'environment' } },
+                audio: false
+            });
+
+            cameraPreview.srcObject = cameraStream;
+            cameraBox.hidden = false;
+        } catch (err) {
+            errorBox.textContent =
+                'Kamera tidak dapat dibuka. Izinkan akses kamera atau gunakan upload foto.';
+        }
+    });
+
+    closeCameraBtn.addEventListener('click', stopCamera);
+
+    takePhotoBtn.addEventListener('click', () => {
+        if (!cameraPreview.videoWidth) {
+            errorBox.textContent = 'Tunggu sampai preview kamera siap.';
+            return;
+        }
+
+        cameraCanvas.width = cameraPreview.videoWidth;
+        cameraCanvas.height = cameraPreview.videoHeight;
+
+        const context = cameraCanvas.getContext('2d');
+        context.drawImage(cameraPreview, 0, 0);
+
+        cameraCanvas.toBlob((blob) => {
+            if (!blob) {
+                errorBox.textContent = 'Gagal mengambil foto.';
+                return;
+            }
+
+            const photo = new File([blob], 'foto-transaksi.jpg', {
+                type: 'image/jpeg'
+            });
+
+            const transfer = new DataTransfer();
+            transfer.items.add(photo);
+            imageInput.files = transfer.files;
+            imageInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+            stopCamera();
+        }, 'image/jpeg', 0.85);
+    });
+
+    function stopCamera() {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach((track) => track.stop());
+            cameraStream = null;
+        }
+
+        cameraPreview.srcObject = null;
+        cameraBox.hidden = true;
+    }
+
+
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         errorBox.textContent = '';
         showInfo('');
         submitBtn.disabled = true;
 
-        const payload = {
-            amount: Number(amountInput.value),
-            transactions_date: dateInput.value,
-            category_id: Number(categoryInput.value),
-            wallet_id: Number(walletInput.value),
-            note: noteInput.value.trim(),
-        };
+        const formData = new FormData(form);
 
         try {
-            if (idInput.value) {
-                payload.id = Number(idInput.value);
-                await api('/transactions.php', { method: 'PUT', body: payload, auth: true });
-                showInfo('Transaksi berhasil diperbarui.');
-            } else {
-                await api('/transactions.php', { method: 'POST', body: payload, auth: true });
-                showInfo('Transaksi berhasil ditambahkan.');
+            const response = await fetch('/api/transactions.php', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem('token')}`
+                },
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || 'Gagal menyimpan transaksi.');
             }
+
+            showInfo('Transaksi berhasil disimpan.');
             resetForm();
             await loadTransactions();
         } catch (err) {
