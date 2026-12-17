@@ -26,6 +26,7 @@ $menu = [
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-MKn5NWVBEuQXJE7TSKSgPUmMiSCmVTfCsR+VSSeQpHnoyJQZZFn/kBn+Ht5jZDPQ" crossorigin="anonymous">
     
     <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="https://imgs.search.brave.com/AxG8_8pKEkb_2Fqw18gzWH-Bra-keibk2slMh3s-8sY/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9jZG4t/aWNvbnMtcG5nLm1h/Z25pZmljLmNvbS8y/NTYvMTExOTMvMTEx/OTM5NTAucG5nP3Nl/bXQ9YWlzX3doaXRl/X2xhYmVs">
     <script>
         (function () {
             const saved = localStorage.getItem('bb_theme');

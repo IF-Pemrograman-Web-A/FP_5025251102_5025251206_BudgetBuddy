@@ -7,7 +7,7 @@ $currentPage = 'wallets';
 include __DIR__ . '/includes/header.php';
 ?>
 
-<h2 style="text-align: left; padding-left: 35px;">Wallets</h2>
+<h2 style="text-align: center">Wallets</h2>
 
 <form id="wallet-form" class="auth-form page-form">
     <h3 id="wallet-form-title" style="margin-top: 0;">Tambah Wallet</h3>

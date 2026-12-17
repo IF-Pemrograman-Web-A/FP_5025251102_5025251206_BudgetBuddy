@@ -7,7 +7,7 @@ $currentPage = 'transactions';
 include __DIR__ . '/includes/header.php';
 ?>
 
-<h2>Transactions</h2>
+<h2 style="text-align: center">Transactions</h2>
 
 <form id="transaction-form" class="auth-form page-form">
     <h3 id="form-title" style="margin-top: 0;">Tambah Transaksi</h3>
