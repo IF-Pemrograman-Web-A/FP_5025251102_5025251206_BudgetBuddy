@@ -45,9 +45,10 @@ CREATE TABLE category (
 -- Table 3: wallet (milik user)
 -- ---------------------------------------------------------
 CREATE TABLE wallet (
-    id      INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    user_id INT UNSIGNED NOT NULL,
-    wallet  VARCHAR(50)  NOT NULL,
+    id      INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+    user_id INT UNSIGNED  NOT NULL,
+    wallet  VARCHAR(50)   NOT NULL,
+    balance DECIMAL(15,2) NOT NULL DEFAULT 0,
     PRIMARY KEY (id),
     UNIQUE KEY uq_wallet_user_name (user_id, wallet),
     -- dipakai sebagai target foreign key gabungan dari transactions
