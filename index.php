@@ -122,11 +122,230 @@ include __DIR__ . '/includes/header.php';
 
 <!-- END OF LANDING PAGE HTML -->
 
-<section data-auth="user">
-    <h2>Ringkasan</h2>
-    <p>Total saldo: <strong id="balance">Memuat...</strong></p>
-    <ul id="recent"></ul>
+<section class="dashboard" data-auth="user">
+    <div class="dash-header">
+        <div>
+            <h2 id="dash-greeting">Dashboard</h2>
+            <p class="dash-subtitle" id="dash-period">Ringkasan keuangan Anda</p>
+        </div>
+        <div class="dash-actions">
+            <a href="transactions.php" class="btn-primary-link">+ Transaksi</a>
+            <a href="wallets.php" class="btn-outline-link">Wallet</a>
+            <a href="reports.php" class="btn-outline-link">Reports</a>
+        </div>
+    </div>
+
+    <p id="dash-error" class="form-error" role="alert"></p>
+
+    <div class="summary-grid">
+        <article class="summary-card">
+            <span class="summary-label">Total Saldo (Arus Kas)</span>
+            <strong class="summary-value" id="dash-total-balance">Memuat...</strong>
+            <small class="summary-note">Akumulasi seluruh transaksi</small>
+        </article>
+        <article class="summary-card">
+            <span class="summary-label">Saldo Bulan Ini</span>
+            <strong class="summary-value" id="dash-month-balance">Memuat...</strong>
+            <small class="summary-note" id="dash-month-label">-</small>
+        </article>
+        <article class="summary-card">
+            <span class="summary-label">Pemasukan Bulan Ini</span>
+            <strong class="summary-value text-income" id="dash-month-income">Memuat...</strong>
+            <small class="summary-note">Total kategori income</small>
+        </article>
+        <article class="summary-card">
+            <span class="summary-label">Pengeluaran Bulan Ini</span>
+            <strong class="summary-value text-expense" id="dash-month-expense">Memuat...</strong>
+            <small class="summary-note">Total kategori expense</small>
+        </article>
+    </div>
+
+    <div class="dash-panels">
+        <section class="panel-card">
+            <div class="panel-head">
+                <h3>Daftar Wallet</h3>
+                <a href="wallets.php">Kelola</a>
+            </div>
+            <p class="summary-note" id="dash-wallet-total" style="margin: 0 0 12px;"></p>
+            <ul id="dash-wallet-list" class="mini-list">
+                <li class="empty-text">Memuat...</li>
+            </ul>
+        </section>
+
+        <section class="panel-card">
+            <div class="panel-head">
+                <h3>5 Transaksi Terbaru</h3>
+                <a href="transactions.php">Lihat semua</a>
+            </div>
+            <ul id="dash-recent-list" class="mini-list">
+                <li class="empty-text">Memuat...</li>
+            </ul>
+        </section>
+    </div>
 </section>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    if (!Auth.getToken()) return;
+
+    const greetingEl = document.getElementById('dash-greeting');
+    const periodEl = document.getElementById('dash-period');
+    const errorEl = document.getElementById('dash-error');
+    const totalBalanceEl = document.getElementById('dash-total-balance');
+    const monthBalanceEl = document.getElementById('dash-month-balance');
+    const monthLabelEl = document.getElementById('dash-month-label');
+    const monthIncomeEl = document.getElementById('dash-month-income');
+    const monthExpenseEl = document.getElementById('dash-month-expense');
+    const walletTotalEl = document.getElementById('dash-wallet-total');
+    const walletListEl = document.getElementById('dash-wallet-list');
+    const recentListEl = document.getElementById('dash-recent-list');
+
+    function formatRp(value) {
+        const num = Number(value) || 0;
+        const abs = Math.abs(num).toLocaleString('id-ID');
+        return num < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
+    }
+
+    function getMonthRange(year, month) {
+        const m = String(month).padStart(2, '0');
+        const lastDay = new Date(year, month, 0).getDate();
+        return {
+            start: `${year}-${m}-01`,
+            end: `${year}-${m}-${String(lastDay).padStart(2, '0')}`,
+        };
+    }
+
+    function setAmountClass(el, value) {
+        el.classList.remove('text-income', 'text-expense');
+        if (value > 0) el.classList.add('text-income');
+        if (value < 0) el.classList.add('text-expense');
+    }
+
+    async function loadDashboard() {
+        errorEl.textContent = '';
+
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth() + 1;
+        const monthName = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+        const { start, end } = getMonthRange(year, month);
+
+        periodEl.textContent = `Ringkasan periode ${monthName}`;
+        monthLabelEl.textContent = monthName;
+
+        try {
+            const [
+                user,
+                totalBalData,
+                monthBalData,
+                monthTxData,
+                recentTxData,
+                walletsData,
+                categoriesData,
+            ] = await Promise.all([
+                getCurrentUser().catch(() => null),
+                api('/balance.php', { auth: true }),
+                api(`/balance.php?year=${year}&month=${month}`, { auth: true }),
+                api(`/transactions.php?start_date=${start}&end_date=${end}`, { auth: true }),
+                api('/transactions.php?latest=5', { auth: true }),
+                api('/wallets.php', { auth: true }),
+                api('/categories.php', { auth: true }),
+            ]);
+
+            if (user && user.username) {
+                greetingEl.textContent = `Halo, ${user.username}`;
+            }
+
+            const totalBalance = Number(totalBalData.total_balance) || 0;
+            const monthBalance = Number(monthBalData.total_balance) || 0;
+            totalBalanceEl.textContent = formatRp(totalBalance);
+            monthBalanceEl.textContent = formatRp(monthBalance);
+            setAmountClass(totalBalanceEl, totalBalance);
+            setAmountClass(monthBalanceEl, monthBalance);
+
+            const monthTxs = monthTxData.transactions || [];
+            let monthIncome = 0;
+            let monthExpense = 0;
+            monthTxs.forEach((t) => {
+                const amount = Number(t.amount) || 0;
+                if (t.type === 'income') monthIncome += amount;
+                else if (t.type === 'expense') monthExpense += amount;
+            });
+            monthIncomeEl.textContent = formatRp(monthIncome);
+            monthExpenseEl.textContent = formatRp(monthExpense);
+
+            const categories = categoriesData.categories || [];
+            const categoryMap = new Map(categories.map((c) => [Number(c.id), c]));
+
+            const wallets = walletsData.wallets || [];
+            const walletMap = new Map(wallets.map((w) => [Number(w.id), w]));
+
+            walletListEl.innerHTML = '';
+            if (wallets.length === 0) {
+                walletTotalEl.textContent = '';
+                walletListEl.innerHTML = '<li class="empty-text">Belum ada wallet.</li>';
+            } else {
+                const totalWalletBalance = wallets.reduce((sum, w) => sum + (Number(w.balance) || 0), 0);
+                walletTotalEl.textContent = `Total saldo tercatat di wallet: ${formatRp(totalWalletBalance)}`;
+
+                wallets.forEach((w) => {
+                    const li = document.createElement('li');
+                    li.className = 'mini-item';
+
+                    const name = document.createElement('strong');
+                    name.textContent = w.wallet;
+
+                    const bal = document.createElement('span');
+                    bal.className = 'mini-amount';
+                    bal.textContent = formatRp(w.balance);
+
+                    li.append(name, bal);
+                    walletListEl.appendChild(li);
+                });
+            }
+
+            const recentTxs = recentTxData.transactions || [];
+            recentListEl.innerHTML = '';
+            if (recentTxs.length === 0) {
+                recentListEl.innerHTML = '<li class="empty-text">Belum ada transaksi.</li>';
+            } else {
+                recentTxs.forEach((t) => {
+                    const cat = categoryMap.get(Number(t.category_id));
+                    const wal = walletMap.get(Number(t.wallet_id));
+                    const txType = t.type || (cat ? cat.type : '');
+                    const categoryName = t.category || (cat ? cat.category : '-');
+                    const walletName = t.wallet || (wal ? wal.wallet : '-');
+
+                    const li = document.createElement('li');
+                    li.className = 'mini-item';
+
+                    const left = document.createElement('div');
+                    left.className = 'mini-meta';
+
+                    const title = document.createElement('strong');
+                    title.textContent = t.note || '(Tanpa catatan)';
+
+                    const detail = document.createElement('small');
+                    detail.textContent = `${t.transactions_date || '-'} • ${categoryName} • ${walletName}`;
+                    left.append(title, detail);
+
+                    const amount = document.createElement('span');
+                    amount.className = `mini-amount ${txType === 'income' ? 'text-income' : txType === 'expense' ? 'text-expense' : ''}`;
+                    const prefix = txType === 'income' ? '+' : txType === 'expense' ? '-' : '';
+                    amount.textContent = `${prefix}${formatRp(t.amount)}`;
+
+                    li.append(left, amount);
+                    recentListEl.appendChild(li);
+                });
+            }
+        } catch (err) {
+            errorEl.textContent = err.message || 'Gagal memuat data dashboard.';
+        }
+    }
+
+    loadDashboard();
+});
+</script>
 
 <?php
 include __DIR__ . '/includes/footer.php';
