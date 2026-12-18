@@ -18,7 +18,7 @@ switch($_SERVER['REQUEST_METHOD']) {
 
 function getWallets(mysqli $conn, int $userId): void
 {
-    $stmt = db_run($conn, 'SELECT id, wallet FROM wallet WHERE user_id = ?', 'i', [$userId]);
+    $stmt = db_run($conn, 'SELECT id, wallet, balance FROM wallet WHERE user_id = ?', 'i', [$userId]);
 
     $result = $stmt->get_result();
     $wallets = [];
@@ -26,7 +26,8 @@ function getWallets(mysqli $conn, int $userId): void
     while ($row = $result->fetch_assoc()) {
         $wallets[] = [
             'id' => (int) $row['id'],
-            'wallet' => $row['wallet']
+            'wallet' => $row['wallet'],
+            'balance' => (float) $row['balance'],
         ];
     }
 
@@ -38,33 +39,35 @@ function createWallet(mysqli $conn, int $userId): void
 {
     $in = get_json_body();
     $wallet = trim(field($in, 'wallet') ?? '');
+    $balance = $in['balance'] ?? 0;
 
-    if ($wallet === '') {
-        json_response(422, ['error' => 'Nama wallet wajib diisi']);
+    if ($wallet === '' || !is_numeric($balance) || (float) $balance < 0) {
+        json_response(422, ['error' => 'Nama wallet dan saldo valid wajib diisi']);
     }
 
     db_run($conn,
-        'INSERT INTO wallet (user_id, wallet) VALUES (?, ?)',
-        'is',
-        [$userId, $wallet]
+        'INSERT INTO wallet (user_id, wallet, balance) VALUES (?, ?, ?)',
+        'isd',
+        [$userId, $wallet, (float) $balance]
     )->close();
 
     json_response(201, ['message' => 'Wallet berhasil dibuat']);
-}   
+}
 
 function updateWallet(mysqli $conn, int $userId): void
 {
     $in = get_json_body();
     $walletId = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
     $wallet = trim(field($in, 'wallet') ?? '');
+    $balance = $in['balance'] ?? 0;
 
-    if (!is_numeric($walletId) || $wallet === '') {
-        json_response(422, ['error' => 'ID wallet dan nama wajib diisi']);
+    if (!is_numeric($walletId) || $wallet === '' || !is_numeric($balance) || (float) $balance < 0) {
+        json_response(422, ['error' => 'ID wallet, nama, dan saldo valid wajib diisi']);
     }
 
     db_run($conn,
-        'UPDATE wallet SET wallet = ? WHERE id = ? AND user_id = ?',
-        'sii', [$wallet, $walletId, $userId]
+        'UPDATE wallet SET wallet = ?, balance = ? WHERE id = ? AND user_id = ?',
+        'sdii', [$wallet, (float) $balance, $walletId, $userId]
     )->close();
 
     json_response(200, ['message' => 'Wallet berhasil diperbarui']);
