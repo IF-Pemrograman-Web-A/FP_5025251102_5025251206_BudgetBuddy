@@ -72,6 +72,7 @@ CREATE TABLE transactions (
     wallet_id         INT UNSIGNED  NOT NULL,
     note              VARCHAR(255)  DEFAULT NULL,
     created_at        TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    image_path        VARCHAR(255) DEFAULT NULL,
     PRIMARY KEY (id),
     KEY idx_transactions_user_date (user_id, transactions_date),
     KEY idx_transactions_category (category_id, user_id),

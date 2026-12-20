@@ -144,17 +144,26 @@ function saveTransactionImage(): ?string
         json_response(422, ['error' => 'Format foto harus JPG, PNG, atau WebP.']);
     }
 
-    // Folder: <root proyek>/uploads/transactions
+    // Folder upload
     $uploadDir = dirname(__DIR__) . '/uploads/transactions';
 
-    if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {
-        json_response(500, ['error' => 'Folder upload tidak dapat dibuat.']);
+    if (!is_dir($uploadDir)) {
+        if (!mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
+            error_log("Failed to create upload directory: " . $uploadDir);
+            json_response(500, ['error' => 'Folder upload tidak dapat dibuat.']);
+        }
+    }
+
+    if (!is_writable($uploadDir)) {
+        error_log("Upload directory is not writable: " . $uploadDir);
+        json_response(500, ['error' => 'Folder upload tidak memiliki izin tulis.']);
     }
 
     $filename = bin2hex(random_bytes(16)) . '.' . $extensions[$mime];
     $destination = $uploadDir . '/' . $filename;
 
     if (!move_uploaded_file($file['tmp_name'], $destination)) {
+        error_log("move_uploaded_file failed. Temp: {$file['tmp_name']}, Destination: {$destination}");
         json_response(500, ['error' => 'Foto tidak berhasil disimpan.']);
     }
 
