@@ -160,6 +160,23 @@ include __DIR__ . '/includes/header.php';
         </article>
     </div>
 
+    <section class="charts-grid">
+    <div class="chart-card">
+        <h3>Arus Kas 6 Bulan Terakhir</h3>
+        <div class="chart-wrapper">
+            <canvas id="cashflowChart"></canvas>
+        </div>
+    </div>
+
+    <div class="chart-card">
+        <h3>Pengeluaran per Kategori (Bulan Ini)</h3>
+        <div class="chart-wrapper">
+            <canvas id="categoryChart"></canvas>
+            <p id="categoryChartEmpty" class="chart-empty" hidden>Belum ada pengeluaran bulan ini.</p>
+        </div>
+    </div>
+</section>
+
     <div class="dash-panels">
         <section class="panel-card">
             <div class="panel-head">
@@ -200,6 +217,158 @@ document.addEventListener('DOMContentLoaded', () => {
     const walletListEl = document.getElementById('dash-wallet-list');
     const recentListEl = document.getElementById('dash-recent-list');
 
+    let cashflowChartInstance = null;
+let categoryChartInstance = null;
+
+function formatRpShort(value) {
+    const num = Number(value) || 0;
+    const abs = Math.abs(num);
+    if (abs >= 1_000_000) return `${num < 0 ? '-' : ''}Rp ${(abs / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`;
+    if (abs >= 1_000) return `${num < 0 ? '-' : ''}Rp ${(abs / 1_000).toLocaleString('id-ID', { maximumFractionDigits: 0 })} rb`;
+    return `${num < 0 ? '-' : ''}Rp ${abs.toLocaleString('id-ID')}`;
+}
+
+function formatRpChart(value) {
+    const num = Number(value) || 0;
+    const abs = Math.abs(num).toLocaleString('id-ID');
+    return num < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
+}
+
+async function loadCharts() {
+    const cashflowCanvas = document.getElementById('cashflowChart');
+    const categoryCanvas = document.getElementById('categoryChart');
+    const categoryEmptyEl = document.getElementById('categoryChartEmpty');
+    if (!cashflowCanvas || !categoryCanvas) return;
+
+    // Siapkan rentang 6 bulan terakhir (aman saat pergantian tahun / akhir bulan)
+    const now = new Date();
+    const months = [];
+    for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const label = d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' });
+        months.push({ key, label, income: 0, expense: 0 });
+    }
+    const monthMap = new Map(months.map((m) => [m.key, m]));
+    const startDate = `${months[0].key}-01`;
+    const currentMonthKey = months[months.length - 1].key;
+
+    const [txData, catData] = await Promise.all([
+        api(`/transactions.php?start_date=${startDate}`, { auth: true }),
+        api('/categories.php', { auth: true }),
+    ]);
+
+    const txList = Array.isArray(txData) ? txData : (txData.transactions || []);
+    const categories = catData.categories || [];
+    const categoryMap = new Map(categories.map((c) => [Number(c.id), c]));
+
+    const expenseByCategory = new Map();
+
+    txList.forEach((t) => {
+        const rawDate = t.transactions_date || t.date || t.created_at || '';
+        const monthKey = String(rawDate).slice(0, 7);
+        const amount = Number(t.amount) || 0;
+
+        const cat = categoryMap.get(Number(t.category_id));
+        const type = t.type || (cat ? cat.type : '');
+        const catName = t.category || (cat ? cat.category : 'Lainnya');
+
+        const bucket = monthMap.get(monthKey);
+        if (bucket) {
+            if (type === 'income') bucket.income += amount;
+            else if (type === 'expense') bucket.expense += amount;
+        }
+
+        if (monthKey === currentMonthKey && type === 'expense' && amount > 0) {
+            expenseByCategory.set(catName, (expenseByCategory.get(catName) || 0) + amount);
+        }
+    });
+
+    // 1. Bar Chart: Arus Kas 6 Bulan Terakhir
+    if (cashflowChartInstance) cashflowChartInstance.destroy();
+    cashflowChartInstance = new Chart(cashflowCanvas, {
+        type: 'bar',
+        data: {
+            labels: months.map((m) => m.label),
+            datasets: [
+                {
+                    label: 'Pemasukan',
+                    data: months.map((m) => m.income),
+                    backgroundColor: '#22a04b',
+                    borderRadius: 6,
+                },
+                {
+                    label: 'Pengeluaran',
+                    data: months.map((m) => m.expense),
+                    backgroundColor: '#dc3545',
+                    borderRadius: 6,
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => `${ctx.dataset.label}: ${formatRpChart(ctx.parsed.y)}`,
+                    },
+                },
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { callback: (val) => formatRpShort(val) },
+                },
+            },
+        },
+    });
+
+    // 2. Doughnut Chart: Pengeluaran per Kategori Bulan Ini
+    if (categoryChartInstance) categoryChartInstance.destroy();
+
+    if (expenseByCategory.size === 0) {
+        categoryCanvas.style.display = 'none';
+        if (categoryEmptyEl) categoryEmptyEl.hidden = false;
+        return;
+    }
+
+    categoryCanvas.style.display = 'block';
+    if (categoryEmptyEl) categoryEmptyEl.hidden = true;
+
+    const palette = [
+        '#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6',
+        '#14b8a6', '#ec4899', '#64748b', '#22c55e',
+    ];
+
+    categoryChartInstance = new Chart(categoryCanvas, {
+        type: 'doughnut',
+        data: {
+            labels: Array.from(expenseByCategory.keys()),
+            datasets: [
+                {
+                    data: Array.from(expenseByCategory.values()),
+                    backgroundColor: palette,
+                    borderWidth: 1,
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => `${ctx.label}: ${formatRpChart(ctx.parsed)}`,
+                    },
+                },
+            },
+        },
+    });
+}
+
     function formatRp(value) {
         const num = Number(value) || 0;
         const abs = Math.abs(num).toLocaleString('id-ID');
@@ -224,6 +393,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadDashboard() {
         errorEl.textContent = '';
 
+        await loadCharts();
         const now = new Date();
         const year = now.getFullYear();
         const month = now.getMonth() + 1;

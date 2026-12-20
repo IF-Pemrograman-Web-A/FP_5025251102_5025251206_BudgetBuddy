@@ -39,33 +39,35 @@ function createCategory(mysqli $conn, int $userId): void
 {
     $in = get_json_body();
     $category = trim(field($in, 'category') ?? '');
-    $type = trim(field($in, 'type') ?? '');
+    $type = strtolower(trim(field($in, 'type') ?? ''));
 
-    if ($category === '' || $type === '') {
-        json_response(422, ['error' => 'Nama kategori dan tipe wajib diisi']);
+    if ($category === '' || !in_array($type, ['income', 'expense'], true)) {
+        json_response(422, ['error' => 'Nama kategori dan tipe valid (income/expense) wajib diisi']);
     }
 
-    db_run($conn,
+    db_run(
+        $conn,
         'INSERT INTO category (user_id, category, type) VALUES (?, ?, ?)',
         'iss',
         [$userId, $category, $type]
     )->close();
 
     json_response(201, ['message' => 'Kategori berhasil dibuat']);
-}   
+}
 
 function updateCategory(mysqli $conn, int $userId): void
 {
     $in = get_json_body();
     $categoryId = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
     $category = trim(field($in, 'category') ?? '');
-    $type = trim(field($in, 'type') ?? '');
+    $type = strtolower(trim(field($in, 'type') ?? ''));
 
-    if ($categoryId === false || $categoryId === null || $category === '' || $type === '') {
-        json_response(422, ['error' => 'ID kategori, nama kategori, dan tipe wajib diisi']);
+    if (!$categoryId || $categoryId <= 0 || $category === '' || !in_array($type, ['income', 'expense'], true)) {
+        json_response(422, ['error' => 'ID kategori, nama kategori, dan tipe valid (income/expense) wajib diisi']);
     }
 
-    db_run($conn,
+    db_run(
+        $conn,
         'UPDATE category SET category = ?, type = ? WHERE id = ? AND user_id = ?',
         'ssii',
         [$category, $type, $categoryId, $userId]
@@ -79,11 +81,25 @@ function deleteCategory(mysqli $conn, int $userId): void
     $in = get_json_body();
     $categoryId = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
 
-    if ($categoryId === false || $categoryId === null) {
+    if (!$categoryId || $categoryId <= 0) {
         json_response(422, ['error' => 'ID kategori wajib diisi']);
     }
 
-    db_run($conn,
+    $check = db_run(
+        $conn,
+        'SELECT COUNT(*) AS total FROM transactions WHERE category_id = ? AND user_id = ?',
+        'ii',
+        [$categoryId, $userId]
+    );
+    $usedCount = (int) ($check->get_result()->fetch_assoc()['total'] ?? 0);
+    $check->close();
+
+    if ($usedCount > 0) {
+        json_response(409, ['error' => 'Kategori tidak dapat dihapus karena masih digunakan pada transaksi']);
+    }
+
+    db_run(
+        $conn,
         'DELETE FROM category WHERE id = ? AND user_id = ?',
         'ii',
         [$categoryId, $userId]
