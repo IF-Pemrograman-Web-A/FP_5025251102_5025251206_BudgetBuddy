@@ -69,10 +69,13 @@
 Dari saya, penggunaan AI sendiri ditekankan kepada bagaimana membuat direktori file atau foldering yang baik supaya mudah dibaca oleh rekan saya. Kemudian membantu untuk membuat mekanisme CRUD user yang cukup mudah, dari register, login menggunakan JWT, dan retrieve user data serta menanyakan atribut apa saja yang diperlukan pada user jika ada tabel seperti transaksi, wallet, dll. Saya juga menggunakan AI untuk melakukan debugging masalah CRUD yang tidak terbatas hanya user, tetapi juga table lain khususnya saat akan menampilkannya ke user menggunakan JavaScript (penggunaan await api dan semacamnya).
 
 **Rexa:**
-- [Link Claude]
+- https://share.gemini.google/jIztm7iUFgnX
 
-[Penjelasan penggunaan AI]
+penggunaan AI yang saya terapkan di project ini mencakup hampir seluruh pengerjaan yang saya lakukan mulai dari cara-cara untuk mendesign seperti pembuatan warna gradasi pada header, kemudian pembuatan struktur halaman dashboard, wallet, transactions, dan reports, lalu saya juga menggunakan AI untuk mengatasi masalah pada website yang tidak sinkron dengan rekan saya.
 
 ## Laporan BudgetBuddy
 
 [Link to Laporan BudgetBuddy](docs/Laporan%20BudgetBuddy.pdf)
+
+## Video Demo
+https://drive.google.com/file/d/1wdziBKjxqhe90r1NeoGb_6F8Pkf6-cky/view?usp=sharing
