@@ -90,7 +90,7 @@ include __DIR__ . '/includes/header.php';
 document.addEventListener('DOMContentLoaded', () => {
     if (!requireLogin()) return;
 
-    const TRANSACTIONS_URL = '/Final-Project/api/transactions.php';
+    const TRANSACTIONS_URL = '/api/transactions.php';
 
     const form = document.getElementById('transaction-form');
     const formTitle = document.getElementById('form-title');

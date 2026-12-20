@@ -3,11 +3,11 @@
 -- Butuh MySQL 8.0.16+ / MariaDB 10.2.1+ (untuk CHECK)
 -- =========================================================
 
-CREATE DATABASE IF NOT EXISTS budget_buddy
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
+-- CREATE DATABASE IF NOT EXISTS budget_buddy
+--     CHARACTER SET utf8mb4
+--     COLLATE utf8mb4_unicode_ci;
 
-USE budget_buddy;
+-- USE budget_buddy;
 
 -- ---------------------------------------------------------
 -- Table 1: users
