@@ -13,11 +13,6 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-COPY . .
-
-RUN mkdir -p /var/www/html/uploads/transactions \
-    && chmod -R 777 /var/www/html/uploads
-
 COPY composer.json composer.lock ./
 
 RUN composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader \
@@ -31,6 +26,11 @@ RUN test -f /var/www/html/vendor/autoload.php \
 
 COPY start-apache.sh /usr/local/bin/start-apache
 RUN chmod +x /usr/local/bin/start-apache
+
+RUN mkdir -p /var/www/html/uploads/transactions \
+    && chown -R www-data:www-data /var/www/html/uploads \
+    && chmod -R 777 /var/www/html/uploads \
+    && ls -ld /var/www/html/uploads /var/www/html/uploads/transactions
 
 EXPOSE 3000
 
