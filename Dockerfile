@@ -5,6 +5,8 @@ RUN a2enmod rewrite
 
 WORKDIR /var/www/html
 
+COPY . /var/www/html
+
 COPY start-apache.sh /usr/local/bin/start-apache
 RUN chmod +x /usr/local/bin/start-apache
 
