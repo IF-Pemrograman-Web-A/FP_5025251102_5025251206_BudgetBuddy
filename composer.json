@@ -1,6 +1,7 @@
 {
     "require": {
         "vlucas/phpdotenv": "^5.8",
-        "ramsey/uuid": "^4.10"
+        "ramsey/uuid": "^4.10",
+        "ext-mysqli": "*"
     }
 }
