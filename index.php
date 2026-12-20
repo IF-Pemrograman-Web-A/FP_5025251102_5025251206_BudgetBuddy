@@ -295,6 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const totalWalletBalance = walletsWithBalance.reduce((sum, w) => sum + w.balance, 0);
                 walletTotalEl.textContent = `Total saldo di semua wallet: ${formatRp(totalWalletBalance)}`;
 
+                walletListEl.innerHTML = '';
                 walletsWithBalance.forEach((w) => {
                     const li = document.createElement('li');
                     li.className = 'mini-item';

@@ -123,16 +123,6 @@ function getSignedDelta(string $type, float $amount): float
     return $type === 'income' ? $amount : -$amount;
 }
 
-function adjustWalletBalance(mysqli $conn, int $userId, int $walletId, float $delta): void
-{
-    db_run(
-        $conn,
-        'UPDATE wallet SET balance = balance + ? WHERE id = ? AND user_id = ?',
-        'dii',
-        [round($delta, 2), $walletId, $userId]
-    )->close();
-}
-
 function createTransaction(mysqli $conn, int $userId): void
 {
     $in = $_POST ?: get_json_body();
@@ -179,8 +169,6 @@ function createTransaction(mysqli $conn, int $userId): void
         );
         $newId = (int) ($stmt->insert_id ?: $conn->insert_id);
         $stmt->close();
-
-        adjustWalletBalance($conn, $userId, $walletId, $delta);
         $conn->commit();
     } catch (Throwable $e) {
         $conn->rollback();
@@ -373,15 +361,7 @@ function updateTransaction(mysqli $conn, int $userId): void
             )->close();
         }
 
-        if ($oldWalletId === $walletId) {
-            $netDelta = round($newDelta - $oldDelta, 2);
-            if ($netDelta != 0.0) {
-                adjustWalletBalance($conn, $userId, $walletId, $netDelta);
-            }
-        } else {
-            adjustWalletBalance($conn, $userId, $oldWalletId, -$oldDelta);
-            adjustWalletBalance($conn, $userId, $walletId, $newDelta);
-        }
+
 
         $conn->commit();
     } catch (Throwable $e) {
@@ -433,7 +413,7 @@ function deleteTransaction(mysqli $conn, int $userId): void
             [$transactionId, $userId]
         )->close();
 
-        adjustWalletBalance($conn, $userId, (int) $old['wallet_id'], -$oldDelta);
+        
         $conn->commit();
     } catch (Throwable $e) {
         $conn->rollback();

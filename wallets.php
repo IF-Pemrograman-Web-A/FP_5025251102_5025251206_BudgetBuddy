@@ -21,11 +21,6 @@ include __DIR__ . '/includes/header.php';
         <input id="wallet-name" name="wallet" type="text" placeholder="Contoh: GoPay, Tunai, BRI" required>
     </div>
 
-    <div class="form-row">
-        <label for="wallet-balance">Saldo (Rp)</label>
-        <input id="wallet-balance" name="balance" type="number" min="0" step="any" required>
-    </div>
-
     <div style="display: flex; gap: 10px;">
         <button type="submit" id="wallet-submit-btn">Tambah Wallet</button>
         <button type="button" id="wallet-cancel-btn" hidden style="padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); cursor: pointer;">
@@ -45,7 +40,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const formTitle = document.getElementById('wallet-form-title');
     const idInput = document.getElementById('wallet-id');
     const nameInput = document.getElementById('wallet-name');
-    const balanceInput = document.getElementById('wallet-balance');
     const submitBtn = document.getElementById('wallet-submit-btn');
     const cancelBtn = document.getElementById('wallet-cancel-btn');
     const errorBox = document.getElementById('wallet-error');
@@ -66,93 +60,92 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
         function formatRp(value) {
-        const num = Number(value) || 0;
-        const abs = Math.abs(num).toLocaleString('id-ID');
-        return num < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
-    }
+    const num = Number(value) || 0;
+    const abs = Math.abs(num).toLocaleString('id-ID');
+    return num < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
+}
 
-    async function loadWallets() {
-        errorBox.textContent = '';
-        list.innerHTML = '';
+async function loadWallets() {
+    errorBox.textContent = '';
 
-        try {
-            const data = await api('/wallets.php', { auth: true });
-            const wallets = data.wallets || [];
+    try {
+        const data = await api('/wallets.php', { auth: true });
+        const wallets = data.wallets || [];
 
-            if (wallets.length === 0) {
-                list.innerHTML = '<li style="color: var(--text-muted);">Belum ada wallet.</li>';
-                return;
-            }
-
-            const walletsWithBalance = await Promise.all(
-                wallets.map(async (w) => {
-                    const balData = await api(`/balance.php?wallet=${encodeURIComponent(w.id)}`, { auth: true });
-                    return { ...w, balance: Number(balData.total_balance) || 0 };
-                })
-            );
-
-            walletsWithBalance.forEach((w) => {
-                const walletBalance = w.balance;
-                const walletName = w.wallet ?? w.name ?? '(Tanpa nama)';
-
-                const li = document.createElement('li');
-                li.className = 'wallet-item';
-
-                const info = document.createElement('div');
-                const title = document.createElement('strong');
-                title.textContent = walletName;
-                const detail = document.createElement('small');
-                detail.style.color = 'var(--text-muted)';
-                detail.textContent = `Saldo: ${formatRp(walletBalance)}`;
-                info.append(title, document.createElement('br'), detail);
-
-                const actions = document.createElement('div');
-                actions.className = 'wallet-actions';
-
-                const editBtn = document.createElement('button');
-                editBtn.type = 'button';
-                editBtn.className = 'btn-edit';
-                editBtn.textContent = 'Edit';
-                editBtn.addEventListener('click', () => {
-                    idInput.value = w.id;
-                    nameInput.value = walletName;
-                    balanceInput.value = walletBalance;
-                    formTitle.textContent = 'Edit Wallet';
-                    submitBtn.textContent = 'Update Wallet';
-                    cancelBtn.hidden = false;
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                });
-
-                const deleteBtn = document.createElement('button');
-                deleteBtn.type = 'button';
-                deleteBtn.className = 'btn-delete';
-                deleteBtn.textContent = 'Hapus';
-                deleteBtn.addEventListener('click', async () => {
-                    if (!confirm('Yakin hapus wallet ini?')) return;
-                    errorBox.textContent = '';
-                    showInfo('');
-                    try {
-                        await api('/wallets.php', {
-                            method: 'DELETE',
-                            body: { id: Number(w.id) },
-                            auth: true,
-                        });
-                        if (idInput.value === String(w.id)) resetForm();
-                        showInfo('Wallet berhasil dihapus.');
-                        await loadWallets();
-                    } catch (err) {
-                        errorBox.textContent = err.message || 'Gagal menghapus wallet.';
-                    }
-                });
-
-                actions.append(editBtn, deleteBtn);
-                li.append(info, actions);
-                list.appendChild(li);
-            });
-        } catch (err) {
-            errorBox.textContent = err.message || 'Gagal memuat wallet.';
+        if (wallets.length === 0) {
+            list.innerHTML = '<li style="color: var(--text-muted);">Belum ada wallet.</li>';
+            return;
         }
+
+        const walletsWithBalance = await Promise.all(
+            wallets.map(async (w) => {
+                const balData = await api(`/balance.php?wallet=${encodeURIComponent(w.id)}`, { auth: true });
+                return { ...w, balance: Number(balData.total_balance) || 0 };
+            })
+        );
+
+        list.innerHTML = '';
+        walletsWithBalance.forEach((w) => {
+            const walletName = w.wallet ?? w.name ?? '(Tanpa nama)';
+
+            const li = document.createElement('li');
+            li.className = 'wallet-item';
+
+            const info = document.createElement('div');
+            const title = document.createElement('strong');
+            title.textContent = walletName;
+            const detail = document.createElement('small');
+            detail.style.color = 'var(--text-muted)';
+            detail.textContent = `Saldo: ${formatRp(w.balance)}`;
+            info.append(title, document.createElement('br'), detail);
+
+            const actions = document.createElement('div');
+            actions.className = 'wallet-actions';
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'btn-edit';
+            editBtn.textContent = 'Edit';
+            editBtn.addEventListener('click', () => {
+                idInput.value = w.id;
+                nameInput.value = walletName;
+                formTitle.textContent = 'Edit Wallet';
+                submitBtn.textContent = 'Update Wallet';
+                cancelBtn.hidden = false;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.type = 'button';
+            deleteBtn.className = 'btn-delete';
+            deleteBtn.textContent = 'Hapus';
+            deleteBtn.addEventListener('click', async () => {
+                if (!confirm('Yakin hapus wallet ini?')) return;
+                errorBox.textContent = '';
+                showInfo('');
+                try {
+                    await api('/wallets.php', {
+                        method: 'DELETE',
+                        body: { id: Number(w.id) },
+                        auth: true,
+                    });
+                    if (idInput.value === String(w.id)) resetForm();
+                    showInfo('Wallet berhasil dihapus.');
+                    await loadWallets();
+                } catch (err) {
+                    errorBox.textContent = err.message || 'Gagal menghapus wallet.';
+                }
+            });
+
+            actions.append(editBtn, deleteBtn);
+            li.append(info, actions);
+            list.appendChild(li);
+        });
+    } catch (err) {
+        errorBox.textContent = err.message || 'Gagal memuat wallet.';
     }
+}
+
 
 
     cancelBtn.addEventListener('click', resetForm);
@@ -165,7 +158,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const payload = {
             wallet: nameInput.value.trim(),
-            balance: Number(balanceInput.value),
         };
 
         try {

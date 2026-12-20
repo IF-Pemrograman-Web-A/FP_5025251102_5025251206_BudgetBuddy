@@ -278,7 +278,14 @@ document.addEventListener('DOMContentLoaded', () => {
         ]);
 
         categories = catData.categories || [];
-        wallets = walData.wallets || [];
+        const rawWallets = walData.wallets || [];
+        wallets = await Promise.all(
+            rawWallets.map(async (w) => {
+                const balData = await api(`/balance.php?wallet=${encodeURIComponent(w.id)}`, { auth: true });
+                return { ...w, balance: Number(balData.total_balance) || 0 };
+            })
+        );
+        
         categoryMap = new Map(categories.map((c) => [Number(c.id), c]));
         walletMap = new Map(wallets.map((w) => [Number(w.id), w]));
 

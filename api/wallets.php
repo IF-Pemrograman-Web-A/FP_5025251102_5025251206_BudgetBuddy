@@ -27,7 +27,6 @@ function getWallets(mysqli $conn, int $userId): void
         $wallets[] = [
             'id' => (int) $row['id'],
             'wallet' => $row['wallet'],
-            'balance' => (float) $row['balance'],
         ];
     }
 
@@ -39,16 +38,15 @@ function createWallet(mysqli $conn, int $userId): void
 {
     $in = get_json_body();
     $wallet = trim(field($in, 'wallet') ?? '');
-    $balance = $in['balance'] ?? 0;
 
-    if ($wallet === '' || !is_numeric($balance) || (float) $balance < 0) {
-        json_response(422, ['error' => 'Nama wallet dan saldo valid wajib diisi']);
+    if ($wallet === '') {
+        json_response(422, ['error' => 'Nama wallet wajib diisi']);
     }
 
     db_run($conn,
-        'INSERT INTO wallet (user_id, wallet, balance) VALUES (?, ?, ?)',
-        'isd',
-        [$userId, $wallet, (float) $balance]
+        'INSERT INTO wallet (user_id, wallet, balance) VALUES (?, ?, 0)',
+        'is',
+        [$userId, $wallet]
     )->close();
 
     json_response(201, ['message' => 'Wallet berhasil dibuat']);
@@ -59,15 +57,14 @@ function updateWallet(mysqli $conn, int $userId): void
     $in = get_json_body();
     $walletId = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
     $wallet = trim(field($in, 'wallet') ?? '');
-    $balance = $in['balance'] ?? 0;
 
-    if (!is_numeric($walletId) || $wallet === '' || !is_numeric($balance) || (float) $balance < 0) {
-        json_response(422, ['error' => 'ID wallet, nama, dan saldo valid wajib diisi']);
+    if (!$walletId || $walletId <= 0 || $wallet === '') {
+        json_response(422, ['error' => 'ID wallet dan nama wallet wajib diisi']);
     }
 
     db_run($conn,
-        'UPDATE wallet SET wallet = ?, balance = ? WHERE id = ? AND user_id = ?',
-        'sdii', [$wallet, (float) $balance, $walletId, $userId]
+        'UPDATE wallet SET wallet = ? WHERE id = ? AND user_id = ?',
+        'sii', [$wallet, $walletId, $userId]
     )->close();
 
     json_response(200, ['message' => 'Wallet berhasil diperbarui']);
@@ -78,7 +75,7 @@ function deleteWallet(mysqli $conn, int $userId): void
     $in = get_json_body();
     $walletId = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
 
-    if (!is_numeric($walletId)) {
+    if (!$walletId || $walletId <= 0) {
         json_response(422, ['error' => 'ID wallet wajib diisi']);
     }
 

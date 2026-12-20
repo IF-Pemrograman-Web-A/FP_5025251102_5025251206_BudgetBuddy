@@ -314,7 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
             wallets.forEach((w) => {
                 const option = document.createElement('option');
                 option.value = w.id;
-                option.textContent = `${w.wallet} (${formatRp(w.balance)})`;
+                option.textContent = w.wallet;
                 walletInput.appendChild(option);
             });
 
