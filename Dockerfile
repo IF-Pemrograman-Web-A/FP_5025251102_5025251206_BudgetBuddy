@@ -13,9 +13,10 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
+COPY . .
+
 RUN mkdir -p /var/www/html/uploads/transactions \
-    && chown -R www-data:www-data /var/www/html/uploads \
-    && chmod -R 755 /var/www/html/uploads
+    && chmod -R 777 /var/www/html/uploads
 
 COPY composer.json composer.lock ./
 
