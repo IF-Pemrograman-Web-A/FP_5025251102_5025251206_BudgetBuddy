@@ -280,15 +280,22 @@ document.addEventListener('DOMContentLoaded', () => {
             const wallets = walletsData.wallets || [];
             const walletMap = new Map(wallets.map((w) => [Number(w.id), w]));
 
-            walletListEl.innerHTML = '';
+                        walletListEl.innerHTML = '';
             if (wallets.length === 0) {
                 walletTotalEl.textContent = '';
                 walletListEl.innerHTML = '<li class="empty-text">Belum ada wallet.</li>';
             } else {
-                const totalWalletBalance = wallets.reduce((sum, w) => sum + (Number(w.balance) || 0), 0);
-                walletTotalEl.textContent = `Total saldo tercatat di wallet: ${formatRp(totalWalletBalance)}`;
+                const walletsWithBalance = await Promise.all(
+                    wallets.map(async (w) => {
+                        const balData = await api(`/balance.php?wallet=${encodeURIComponent(w.id)}`, { auth: true });
+                        return { ...w, balance: Number(balData.total_balance) || 0 };
+                    })
+                );
 
-                wallets.forEach((w) => {
+                const totalWalletBalance = walletsWithBalance.reduce((sum, w) => sum + w.balance, 0);
+                walletTotalEl.textContent = `Total saldo di semua wallet: ${formatRp(totalWalletBalance)}`;
+
+                walletsWithBalance.forEach((w) => {
                     const li = document.createElement('li');
                     li.className = 'mini-item';
 
@@ -298,11 +305,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     const bal = document.createElement('span');
                     bal.className = 'mini-amount';
                     bal.textContent = formatRp(w.balance);
+                    setAmountClass(bal, w.balance);
 
                     li.append(name, bal);
                     walletListEl.appendChild(li);
                 });
             }
+
 
             const recentTxs = recentTxData.transactions || [];
             recentListEl.innerHTML = '';

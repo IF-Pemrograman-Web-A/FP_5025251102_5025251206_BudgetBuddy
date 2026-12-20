@@ -65,6 +65,12 @@ document.addEventListener('DOMContentLoaded', () => {
         infoBox.hidden = !msg;
     }
 
+        function formatRp(value) {
+        const num = Number(value) || 0;
+        const abs = Math.abs(num).toLocaleString('id-ID');
+        return num < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
+    }
+
     async function loadWallets() {
         errorBox.textContent = '';
         list.innerHTML = '';
@@ -78,24 +84,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            await Promise.all(wallets.map(async (w) => {
-                let walletBalance = w.balance ?? 0;
-                if (w.balance === undefined) {
-                    try {
-                        const balData = await api(`/balance.php?wallet=${w.id}`, { auth: true });
-                        walletBalance = balData.total_balance ?? 0;
-                    } catch {
-                        walletBalance = 0;
-                    }
-                }
+            const walletsWithBalance = await Promise.all(
+                wallets.map(async (w) => {
+                    const balData = await api(`/balance.php?wallet=${encodeURIComponent(w.id)}`, { auth: true });
+                    return { ...w, balance: Number(balData.total_balance) || 0 };
+                })
+            );
+
+            walletsWithBalance.forEach((w) => {
+                const walletBalance = w.balance;
+                const walletName = w.wallet ?? w.name ?? '(Tanpa nama)';
 
                 const li = document.createElement('li');
                 li.className = 'wallet-item';
 
                 const info = document.createElement('div');
-                const walletName = w.wallet ?? w.name ?? '(Tanpa nama)';
-                const balanceText = Number(walletBalance).toLocaleString('id-ID');
-                info.innerHTML = `<strong>${walletName}</strong><br><small style="color: var(--text-muted);">Saldo: Rp ${balanceText}</small>`;
+                const title = document.createElement('strong');
+                title.textContent = walletName;
+                const detail = document.createElement('small');
+                detail.style.color = 'var(--text-muted)';
+                detail.textContent = `Saldo: ${formatRp(walletBalance)}`;
+                info.append(title, document.createElement('br'), detail);
 
                 const actions = document.createElement('div');
                 actions.className = 'wallet-actions';
@@ -128,6 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             body: { id: Number(w.id) },
                             auth: true,
                         });
+                        if (idInput.value === String(w.id)) resetForm();
                         showInfo('Wallet berhasil dihapus.');
                         await loadWallets();
                     } catch (err) {
@@ -138,11 +148,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 actions.append(editBtn, deleteBtn);
                 li.append(info, actions);
                 list.appendChild(li);
-            }));
+            });
         } catch (err) {
-            errorBox.textContent = err.message || 'Endpoint api/wallets.php belum tersedia.';
+            errorBox.textContent = err.message || 'Gagal memuat wallet.';
         }
     }
+
 
     cancelBtn.addEventListener('click', resetForm);
 
