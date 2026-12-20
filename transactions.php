@@ -28,7 +28,6 @@ include __DIR__ . '/includes/header.php';
 
     <div class="form-row">
         <label for="tx-category">Pilih kategori</label>
-        <!-- <input id="tx-category" name="category_id" type="number" min="1" required> -->
         <select id="tx-category" name="category_id" required>
             <option value="" disabled selected>Pilih kategori</option>
         </select>
@@ -36,7 +35,6 @@ include __DIR__ . '/includes/header.php';
 
     <div class="form-row">
         <label for="tx-wallet">Pilih wallet</label>
-        <!-- <input id="tx-wallet" name="wallet_id" type="number" min="1" required> -->
         <select id="tx-wallet" name="wallet_id" required>
             <option value="" disabled selected>Pilih wallet</option>
         </select>
@@ -90,7 +88,9 @@ include __DIR__ . '/includes/header.php';
 document.addEventListener('DOMContentLoaded', () => {
     if (!requireLogin()) return;
 
-    const TRANSACTIONS_URL = '/api/transactions.php';
+    const TRANSACTIONS_URL = (typeof API_BASE !== 'undefined' && API_BASE)
+        ? `${API_BASE.replace(/\/+$/, '')}/transactions.php`
+        : new URL('api/transactions.php', window.location.href).href;
 
     const form = document.getElementById('transaction-form');
     const formTitle = document.getElementById('form-title');
@@ -116,24 +116,57 @@ document.addEventListener('DOMContentLoaded', () => {
     const cameraCanvas = document.getElementById('camera-canvas');
 
     let cameraStream = null;
+    let previewObjectUrl = null;
+
+    function formatRp(value) {
+        const num = Number(value) || 0;
+        const abs = Math.abs(num).toLocaleString('id-ID');
+        return num < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
+    }
+
+    function appendError(message) {
+        if (!message) return;
+        errorBox.textContent = errorBox.textContent
+            ? `${errorBox.textContent} ${message}`
+            : message;
+    }
+
+    function clearImagePreview() {
+        if (previewObjectUrl) {
+            URL.revokeObjectURL(previewObjectUrl);
+            previewObjectUrl = null;
+        }
+        imagePreview.hidden = true;
+        imagePreview.removeAttribute('src');
+    }
+
+    function stopCamera() {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach((track) => track.stop());
+            cameraStream = null;
+        }
+        cameraPreview.srcObject = null;
+        cameraBox.hidden = true;
+    }
 
     imageInput.addEventListener('change', () => {
         const file = imageInput.files[0];
 
         if (!file) {
-            imagePreview.hidden = true;
-            imagePreview.removeAttribute('src');
+            clearImagePreview();
             return;
         }
 
         if (!file.type.startsWith('image/')) {
             errorBox.textContent = 'Pilih file gambar.';
             imageInput.value = '';
-            imagePreview.hidden = true;
+            clearImagePreview();
             return;
         }
 
-        imagePreview.src = URL.createObjectURL(file);
+        clearImagePreview();
+        previewObjectUrl = URL.createObjectURL(file);
+        imagePreview.src = previewObjectUrl;
         imagePreview.hidden = false;
     });
 
@@ -147,8 +180,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function resetForm() {
         idInput.value = '';
         form.reset();
-        imagePreview.hidden = true;
-        imagePreview.removeAttribute('src');
+        clearImagePreview();
+        stopCamera();
         setMode(false);
     }
 
@@ -163,17 +196,17 @@ document.addEventListener('DOMContentLoaded', () => {
         idInput.value = t.id;
         amountInput.value = t.amount;
         dateInput.value = t.transactions_date || '';
-        categoryInput.value = t.category_id || '';
-        walletInput.value = t.wallet_id || '';
+        categoryInput.value = t.category_id ?? '';
+        walletInput.value = t.wallet_id ?? '';
         noteInput.value = t.note || '';
-        imageInput.value = '';           
-        imagePreview.hidden = true;
+        imageInput.value = '';
+        clearImagePreview();
+        stopCamera();
         setMode(true);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     async function loadTransactions() {
-        errorBox.textContent = '';
         list.innerHTML = '';
 
         try {
@@ -187,18 +220,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
             transactions.forEach((t) => {
                 const li = document.createElement('li');
-                li.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px;';
+                li.style.cssText = 'display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px;';
 
                 const info = document.createElement('div');
                 const title = document.createElement('strong');
                 title.textContent = t.note || '(Tanpa catatan)';
+
+                const meta = [t.transactions_date || '-', t.category || '-', t.wallet || '-'].join(' • ');
                 const detail = document.createElement('small');
                 detail.style.color = 'var(--text-muted)';
-                detail.textContent = `${t.transactions_date || ''} • Rp ${Number(t.amount).toLocaleString('id-ID')}`;
-                info.append(title, document.createElement('br'), detail);
+                detail.textContent = meta;
+
+                const amountSpan = document.createElement('small');
+                const prefix = t.type === 'income' ? '+' : t.type === 'expense' ? '-' : '';
+                if (t.type === 'income') amountSpan.className = 'text-income';
+                else if (t.type === 'expense') amountSpan.className = 'text-expense';
+                amountSpan.style.fontWeight = '600';
+                amountSpan.textContent = ` • ${prefix}${formatRp(t.amount)}`;
+
+                info.append(title, document.createElement('br'), detail, amountSpan);
 
                 const actions = document.createElement('div');
-                actions.style.cssText = 'display: flex; gap: 8px;';
+                actions.style.cssText = 'display: flex; gap: 8px; flex-shrink: 0;';
 
                 const editBtn = document.createElement('button');
                 editBtn.type = 'button';
@@ -222,7 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         });
                         if (idInput.value === String(t.id)) resetForm();
                         showInfo('Transaksi berhasil dihapus.');
-                        await loadTransactions();
+                        await Promise.all([loadWallets(), loadTransactions()]);
                     } catch (err) {
                         errorBox.textContent = err.message || 'Gagal menghapus transaksi.';
                     }
@@ -233,61 +276,53 @@ document.addEventListener('DOMContentLoaded', () => {
                 list.appendChild(li);
             });
         } catch (err) {
-            errorBox.textContent = err.message || 'Transaksi gagal dimuat.';
+            appendError(err.message || 'Transaksi gagal dimuat.');
         }
     }
 
     async function loadCategories() {
-        errorBox.textContent = '';
-        list.innerHTML = '';
-
-        const data = await api('/categories.php', { auth: true });
-        const categories = data.categories || [];
-        const categorySelect = document.getElementById('tx-category');
-
-        if (categories.length === 0) {
-            list.innerHTML = '<li style="color: var(--text-muted);">Belum ada kategori.</li>';
-            return;
-        }
+        const previousValue = categoryInput.value;
+        categoryInput.innerHTML = '<option value="" disabled selected>Pilih kategori</option>';
 
         try {
+            const data = await api('/categories.php', { auth: true });
+            const categories = data.categories || [];
+
             categories.forEach((c) => {
-                const option = document.createElement('option')
-
+                const option = document.createElement('option');
                 option.value = c.id;
-                option.textContent = c.category + " (" + c.type + ")";
+                option.textContent = `${c.category} (${c.type})`;
+                categoryInput.appendChild(option);
+            });
 
-                categorySelect.appendChild(option);
-            })
-        }catch(err) {
-            errorBox.textContent = err.message || 'Kategori gagal dimuat.';
+            if (previousValue && categories.some((c) => String(c.id) === previousValue)) {
+                categoryInput.value = previousValue;
+            }
+        } catch (err) {
+            appendError(err.message || 'Kategori gagal dimuat.');
         }
     }
 
-    async function loadwallets() {
-        errorBox.textContent = '';
-        list.innerHTML = '';
-
-        const data = await api('/wallets.php', { auth: true });
-        const wallets = data.wallets || [];
-        const walletSelect = document.getElementById('tx-wallet');
-
-        if (wallets.length === 0) {
-            list.innerHTML = '<li style="color: var(--text-muted);">Belum ada wallet.</li>';
-            return;
-        }
+    async function loadWallets() {
+        const previousValue = walletInput.value;
+        walletInput.innerHTML = '<option value="" disabled selected>Pilih wallet</option>';
 
         try {
+            const data = await api('/wallets.php', { auth: true });
+            const wallets = data.wallets || [];
+
             wallets.forEach((w) => {
-                const option = document.createElement('option')
-
+                const option = document.createElement('option');
                 option.value = w.id;
-                option.textContent = w.wallet;
+                option.textContent = `${w.wallet} (${formatRp(w.balance)})`;
+                walletInput.appendChild(option);
+            });
 
-                walletSelect.appendChild(option);
-            })
-        }catch(err) {
-            errorBox.textContent = err.message || 'Wallet gagal dimuat.';
+            if (previousValue && wallets.some((w) => String(w.id) === previousValue)) {
+                walletInput.value = previousValue;
+            }
+        } catch (err) {
+            appendError(err.message || 'Wallet gagal dimuat.');
         }
     }
 
@@ -296,17 +331,21 @@ document.addEventListener('DOMContentLoaded', () => {
     openCameraBtn.addEventListener('click', async () => {
         errorBox.textContent = '';
 
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            errorBox.textContent = 'Browser tidak mendukung akses kamera pada halaman ini. Gunakan upload foto.';
+            return;
+        }
+
         try {
             cameraStream = await navigator.mediaDevices.getUserMedia({
                 video: { facingMode: { ideal: 'environment' } },
-                audio: false
+                audio: false,
             });
 
             cameraPreview.srcObject = cameraStream;
             cameraBox.hidden = false;
-        } catch (err) {
-            errorBox.textContent =
-                'Kamera tidak dapat dibuka. Izinkan akses kamera atau gunakan upload foto.';
+        } catch {
+            errorBox.textContent = 'Kamera tidak dapat dibuka. Izinkan akses kamera atau gunakan upload foto.';
         }
     });
 
@@ -331,7 +370,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const photo = new File([blob], 'foto-transaksi.jpg', {
-                type: 'image/jpeg'
+                type: 'image/jpeg',
             });
 
             const transfer = new DataTransfer();
@@ -342,17 +381,6 @@ document.addEventListener('DOMContentLoaded', () => {
             stopCamera();
         }, 'image/jpeg', 0.85);
     });
-
-    function stopCamera() {
-        if (cameraStream) {
-            cameraStream.getTracks().forEach((track) => track.stop());
-            cameraStream = null;
-        }
-
-        cameraPreview.srcObject = null;
-        cameraBox.hidden = true;
-    }
-
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -373,30 +401,34 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch(TRANSACTIONS_URL, {
                 method: 'POST',
                 headers: {
-                    Authorization: `Bearer ${localStorage.getItem('bb_token')}`
+                    Authorization: `Bearer ${Auth.getToken()}`,
                 },
-                body: formData
+                body: formData,
             });
 
-            if (response.status === 401) { 
+            if (response.status === 401) {
                 Auth.clear();
                 location.href = 'sign-in.php?expired=1';
                 return;
             }
 
             let result = {};
-            try { 
-                result = await response.json(); 
-            } catch { }
+            try {
+                result = await response.json();
+            } catch {
+                result = {};
+            }
 
             if (!response.ok) {
-                throw new Error(result.error || result.message ||
-                    (isEditing ? 'Gagal memperbarui transaksi.' : 'Gagal menyimpan transaksi.'));
+                const fallback = isEditing
+                    ? `Gagal memperbarui transaksi (HTTP ${response.status}).`
+                    : `Gagal menyimpan transaksi (HTTP ${response.status}).`;
+                throw new Error(result.error || result.message || fallback);
             }
 
             showInfo(isEditing ? 'Transaksi berhasil diperbarui.' : 'Transaksi berhasil disimpan.');
             resetForm();
-            await loadTransactions();
+            await Promise.all([loadWallets(), loadTransactions()]);
         } catch (err) {
             errorBox.textContent = err.message || 'Gagal menyimpan transaksi.';
         } finally {
@@ -404,9 +436,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    loadwallets();
-    loadCategories();
-    loadTransactions();
+    async function init() {
+        errorBox.textContent = '';
+        await Promise.all([loadWallets(), loadCategories()]);
+        await loadTransactions();
+    }
+
+    init();
 });
 </script>
 
