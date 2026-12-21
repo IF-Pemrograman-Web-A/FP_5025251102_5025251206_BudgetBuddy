@@ -54,7 +54,7 @@
 | 4 | Manajemen transaksi | User dapat menambah, melihat, mengubah, dan menghapus transaksi | Berhasil |
 | 5 | Upload bukti transaksi | User dapat mengunggah foto bukti transaksi | Berhasil |
 | 6 | Manajemen wallet | User dapat mengelola wallet | Berhasil |
-| 7 | Manajemen kategori | User dapat mengelola kategori pemasukan dan pengeluaran | Gagal |
+| 7 | Manajemen kategori | User dapat mengelola kategori pemasukan dan pengeluaran | Berhasil |
 | 8 | Laporan keuangan | Sistem menampilkan laporan berdasarkan data transaksi | Berhasil |
 
 <br>
